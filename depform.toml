@@ -1,0 +1,20 @@
+# Normal workspace dependencies, as defined in docs/design/implementation/architecture.md.
+[rules.entry-points]
+select = ["reweave-cli", "reweave-tests"]
+check.dependent-count.max = 0
+
+[rules.cli]
+select = "reweave-cli"
+check.dependencies.allow = ["reweave-engine", "reweave-model", "reweave-report"]
+
+[rules.engine]
+select = "reweave-engine"
+check.dependencies.allow = ["reweave-model", "reweave-parse"]
+
+[rules.parse-and-report]
+select = ["reweave-parse", "reweave-report"]
+check.dependencies.allow = "reweave-model"
+
+[rules.model]
+select = "reweave-model"
+check.dependency-count.max = 0

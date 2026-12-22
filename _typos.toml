@@ -1,0 +1,7 @@
+[files]
+ignore-hidden = false
+# Fixture files can deliberately contain malformed or misspelled source.
+extend-exclude = [".git", ".jj", "target", "crates/reweave-tests/fixtures"]
+
+[default]
+locale = "en-us"

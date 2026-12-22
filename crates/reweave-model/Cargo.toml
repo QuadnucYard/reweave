@@ -1,0 +1,10 @@
+[package]
+name = "reweave-model"
+description = "Shared source, change and evidence types"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

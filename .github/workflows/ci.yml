@@ -1,0 +1,86 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  INSTA_UPDATE: "no"
+
+jobs:
+  typos:
+    name: Spelling
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
+
+  checks:
+    name: Format, lint and document
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_LINTS_REV: c26c11bc8da465fa076eae1b1b4b9a814a7f4f09
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: clippy
+      - run: rustup toolchain install nightly --profile minimal --component rustfmt
+      - run: cargo +nightly fmt --all -- --check
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        id: rust-cache
+        with:
+          key: ${{ env.PROJECT_LINTS_REV }}
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo doc --locked --workspace --all-features --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - uses: taiki-e/install-action@9d4217c6239bcc422f68da46e49d0939e8faeeb4 # cargo-machete
+      - run: cargo machete
+      - name: Install project lints
+        if: steps.rust-cache.outputs.cache-hit != 'true'
+        run: >-
+          cargo install --locked --force --git https://github.com/QuadnucYard/rust-project-lints
+          --rev "$PROJECT_LINTS_REV" cargo-depform cargo-stylecheck
+      - run: cargo depform check
+      - run: cargo stylecheck
+
+  test:
+    name: Test on ${{ matrix.os }} (Rust ${{ matrix.rust }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rust: "1.98"
+          - os: windows-latest
+            rust: stable
+    runs-on: ${{ matrix.os }}
+    env:
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ matrix.rust }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: taiki-e/install-action@43c8d7be833b07f6d7fd3db4af035ffd154242c4 # nextest
+      - run: cargo nextest run --locked --workspace --all-features
+      - run: cargo test --locked --workspace --all-features --doc

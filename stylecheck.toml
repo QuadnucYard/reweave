@@ -1,0 +1,6 @@
+scan-paths = ["crates"]
+exempt-paths = ["crates/reweave-tests/fixtures/"]
+
+[qualified-name]
+whitelist = ["fmt::*", "io::*", "env::*", "fs::*"]
+blacklist = ["std::collections::*"]

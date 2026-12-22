@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Preserve exact source bytes, including mixed or missing line endings.
+crates/reweave-tests/fixtures/** -text

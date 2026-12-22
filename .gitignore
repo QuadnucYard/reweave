@@ -1,5 +1,19 @@
-*.*
-
-!.gitignore
+# Track only project files at the root. Keep local notes and tool output private.
+/*
+!/.gitignore
+!/.gitattributes
+!/.github/
+!/LICENSE
 !/AGENTS.md
-!docs/**/*
+!/README.md
+!/Cargo.toml
+!/Cargo.lock
+!/_typos.toml
+!/clippy.toml
+!/depform.toml
+!/rustfmt.toml
+!/stylecheck.toml
+!/crates/
+!/docs/
+
+/target/
