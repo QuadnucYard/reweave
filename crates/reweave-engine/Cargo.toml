@@ -11,6 +11,7 @@ reweave-model.workspace = true
 reweave-parse.workspace = true
 
 blake3.workspace = true
+imara-diff.workspace = true
 
 [lints]
 workspace = true

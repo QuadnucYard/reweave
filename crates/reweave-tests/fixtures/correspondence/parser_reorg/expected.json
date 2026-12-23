@@ -1,0 +1,52 @@
+{
+  "matches": [
+    {
+      "old": "Parser",
+      "new": "Cursor",
+      "relocated": true,
+      "renamed": true
+    },
+    {
+      "old": "parse_expr",
+      "new": "parse_expr",
+      "relocated": true,
+      "modified": true
+    },
+    {
+      "old": "parse_stmt",
+      "new": "parse_stmt",
+      "relocated": true,
+      "modified": true
+    },
+    {
+      "old": "parse_type",
+      "new": "parse_type",
+      "relocated": true,
+      "modified": true
+    },
+    {
+      "old": "Type",
+      "new": "Type"
+    },
+    {
+      "old": "tokens",
+      "new": "tokens"
+    }
+  ],
+  "added": [
+    "parse_block"
+  ],
+  "deleted": [
+    "recover"
+  ],
+  "reordered_any": [
+    "Named",
+    "Tuple"
+  ],
+  "deleted_text": [
+    "/// Guarantees forward progress.",
+    "#[inline]",
+    "self.expect(LBrace);",
+    "debug_assert!(self.has_tokens());"
+  ]
+}

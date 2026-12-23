@@ -285,7 +285,7 @@ fn verify_laminar(forest: &SourceForest) -> Vec<LayoutError> {
                     ));
                     continue;
                 }
-                if range == *top {
+                if range == *top && *top_id != forest.root(fid) {
                     errors.push(error(
                         Some(fid),
                         format!("entities {id:?} and {top_id:?} share an identical extent"),
