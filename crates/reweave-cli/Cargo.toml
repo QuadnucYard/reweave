@@ -11,7 +11,19 @@ name = "reweave"
 path = "src/main.rs"
 
 [dependencies]
+reweave-engine.workspace = true
+reweave-model.workspace = true
+reweave-report.workspace = true
+
 clap.workspace = true
+glob.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
 
 [lints]
 workspace = true

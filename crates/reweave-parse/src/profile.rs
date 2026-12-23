@@ -112,6 +112,13 @@ pub struct LanguageProfile {
 }
 
 impl LanguageProfile {
+    /// Digest covering configuration and query bytes.
+    pub fn fingerprint(&self) -> String {
+        blake3::Hash::from_bytes(self.fingerprint)
+            .to_hex()
+            .to_string()
+    }
+
     /// Compiles a profile from declarative sources.
     fn from_parts(
         toml_source: &str,
