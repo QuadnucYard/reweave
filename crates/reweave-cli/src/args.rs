@@ -1,0 +1,90 @@
+//! Command line review and capture policies.
+
+use std::path::PathBuf;
+
+use clap::{Args, Parser, Subcommand, ValueEnum};
+use glob::Pattern;
+
+use crate::providers::directory::Capture;
+
+#[derive(Parser)]
+#[command(
+    name = "reweave",
+    version,
+    about = "Review source changes across refactors"
+)]
+pub(crate) struct Cli {
+    #[command(subcommand)]
+    pub(crate) command: Command,
+}
+
+#[derive(Subcommand)]
+pub(crate) enum Command {
+    /// Compare two source trees across paths and declaration boundaries.
+    Diff(DiffArgs),
+    /// Show extracted entities, ownership and parser diagnostics.
+    Inspect {
+        /// File or directory to inspect.
+        path: PathBuf,
+        /// Emit a machine-readable description.
+        #[arg(long)]
+        json: bool,
+        #[command(flatten)]
+        capture: Capture,
+    },
+}
+
+#[derive(Args)]
+pub(crate) struct DiffArgs {
+    /// Original file or directory.
+    #[arg(short = 'f', long)]
+    pub(crate) from: PathBuf,
+    /// Compared file or directory.
+    #[arg(short = 't', long)]
+    pub(crate) to: PathBuf,
+    #[command(flatten)]
+    pub(crate) capture: Capture,
+    /// Display declarations touching either endpoint of a path glob.
+    #[arg(long, value_name = "PATTERN")]
+    pub(crate) path: Vec<Pattern>,
+    /// Group by declaration or show item-local unified hunks.
+    #[arg(long, value_enum, default_value_t = ViewArg::Entity)]
+    pub(crate) view: ViewArg,
+    /// Exclude tentative continuations.
+    #[arg(long)]
+    pub(crate) strict: bool,
+    /// Hide content-unchanged relocations.
+    #[arg(long)]
+    pub(crate) exclude_pure_moves: bool,
+    /// Include support and competing candidates.
+    #[arg(long)]
+    pub(crate) explain_matches: bool,
+    /// Count structural changes and touched lines.
+    #[arg(long)]
+    pub(crate) stat: bool,
+    /// Skip coverage checks for diagnostic review.
+    #[arg(long, conflicts_with = "exit_code")]
+    pub(crate) no_verify: bool,
+    /// Return 1 on a difference and 2 on error.
+    #[arg(long)]
+    pub(crate) exit_code: bool,
+    /// Color terminal output.
+    #[arg(long, value_enum, default_value_t = When::Auto)]
+    pub(crate) color: When,
+    /// Page terminal output through $REWEAVE_PAGER or $PAGER.
+    #[arg(long, value_enum, default_value_t = When::Auto)]
+    pub(crate) pager: When,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub(crate) enum When {
+    Auto,
+    Always,
+    Never,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub(crate) enum ViewArg {
+    Entity,
+    Hunks,
+}

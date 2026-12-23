@@ -1,50 +1,32 @@
 //! Command-line entry point for Reweave.
 
+mod args;
+mod diff;
+mod output;
 mod providers;
 
 use std::{
     io::{self, Write},
-    path::PathBuf,
     process::ExitCode,
 };
 
-use clap::{Parser, Subcommand};
-use providers::directory::Capture;
+use args::{Cli, Command};
+use clap::Parser;
 use reweave_engine::Engine;
 use reweave_model::verify::verify_forest;
 use reweave_report::inspect::{inspect_json, inspect_text};
 
-#[derive(Parser)]
-#[command(
-    name = "reweave",
-    version,
-    about = "Review source changes across refactors"
-)]
-struct Cli {
-    #[command(subcommand)]
-    command: Command,
-}
-
-#[derive(Subcommand)]
-enum Command {
-    /// Show extracted entities, ownership and parser diagnostics.
-    Inspect {
-        /// File or directory to inspect.
-        path: PathBuf,
-        /// Emit a machine-readable description.
-        #[arg(long)]
-        json: bool,
-        #[command(flatten)]
-        capture: Capture,
-    },
-}
-
 fn main() -> ExitCode {
+    let failure = if std::env::args_os().any(|arg| arg == "--exit-code") {
+        ExitCode::from(2)
+    } else {
+        ExitCode::FAILURE
+    };
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(e) => {
             return if e.print().is_err() || e.use_stderr() {
-                ExitCode::FAILURE
+                failure
             } else {
                 ExitCode::SUCCESS
             };
@@ -52,22 +34,23 @@ fn main() -> ExitCode {
     };
     match run(cli.command) {
         Ok(code) => ExitCode::from(code),
-        Err(message) => {
+        Err((verify, message)) => {
             eprintln!("reweave: {message}");
-            ExitCode::FAILURE
+            if verify { ExitCode::from(2) } else { failure }
         }
     }
 }
 
-fn run(command: Command) -> Result<u8, String> {
-    let mut engine = Engine::new().map_err(|e| e.to_string())?;
+fn run(command: Command) -> Result<u8, (bool, String)> {
+    let mut engine = Engine::new().map_err(|e| (false, e.to_string()))?;
     match command {
+        Command::Diff(args) => diff::run(&mut engine, args),
         Command::Inspect {
             path,
             json,
             capture,
         } => {
-            let snapshot = capture.read(&path)?;
+            let snapshot = capture.read(&path).map_err(|e| (false, e))?;
             let forest = engine.inspect(&snapshot);
             let errors = verify_forest(&forest);
             let text = if json {
@@ -78,7 +61,7 @@ fn run(command: Command) -> Result<u8, String> {
             io::stdout()
                 .lock()
                 .write_all(text.as_bytes())
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| (false, e.to_string()))?;
             Ok(if errors.is_empty() { 0 } else { 2 })
         }
     }

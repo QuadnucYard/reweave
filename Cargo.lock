@@ -407,8 +407,13 @@ dependencies = [
 name = "reweave-report"
 version = "0.1.0"
 dependencies = [
+ "anstyle",
  "blake3",
+ "glob",
+ "imara-diff",
+ "reweave-engine",
  "reweave-model",
+ "reweave-parse",
  "serde_json",
 ]
 
