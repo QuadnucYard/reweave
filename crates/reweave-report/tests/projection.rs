@@ -1,5 +1,7 @@
 //! Verify terminal projections through the public comparison API.
 
+#[path = "projection/comments.rs"]
+mod comments;
 #[path = "projection/entities.rs"]
 mod entities;
 #[path = "projection/files.rs"]

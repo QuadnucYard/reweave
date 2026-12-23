@@ -33,6 +33,8 @@ pub(crate) fn run(engine: &mut Engine, args: DiffArgs) -> Result<u8, (bool, Stri
         },
         paths: args.path,
         stats: args.stat,
+        relocations: args.relocations,
+        comment_loss: args.comment_loss,
         explain: args.explain_matches,
         color: color_enabled(args.color),
         exclude_pure_moves: args.exclude_pure_moves,

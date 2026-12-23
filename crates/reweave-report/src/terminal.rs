@@ -1,5 +1,6 @@
 //! Terminal projections: entity-oriented review and raw file fallback.
 
+mod comments;
 mod entities;
 mod evidence;
 mod files;
@@ -7,6 +8,7 @@ mod hunks;
 mod imports;
 mod lines;
 mod locations;
+mod relocations;
 mod residual;
 mod sections;
 mod statistics;
@@ -55,6 +57,10 @@ pub struct TerminalOptions {
     pub explain: bool,
     /// Include whole-comparison totals.
     pub stats: bool,
+    /// Group moved declarations by destination and source.
+    pub relocations: bool,
+    /// Compare normalized comment occurrences independently of exact edits.
+    pub comment_loss: bool,
     /// Enable ANSI styles.
     pub color: bool,
     /// Repository path globs matched against either endpoint.
@@ -81,6 +87,8 @@ impl Default for TerminalOptions {
             context: 3,
             explain: false,
             stats: false,
+            relocations: false,
+            comment_loss: false,
             color: false,
             exclude_pure_moves: false,
             paths: Vec::new(),
@@ -93,6 +101,9 @@ pub fn terminal(diff: &RepositoryDiff, options: &TerminalOptions) -> String {
     let mut out = String::new();
     let caches = Caches::build(diff);
     write_summary(&mut out, diff, options);
+    if options.comment_loss {
+        comments::write_comment_losses(&mut out, diff, options);
+    }
     files::write_entries(&mut out, diff, &caches, options);
     if options.view != View::Files {
         entities::write_entities(&mut out, diff, &caches, options);
@@ -100,6 +111,9 @@ pub fn terminal(diff: &RepositoryDiff, options: &TerminalOptions) -> String {
     evidence::write_evidence(&mut out, diff, options);
     if options.stats && options.view != View::Files {
         write_entity_stats(&mut out, diff, &caches, options.color);
+    }
+    if options.relocations {
+        relocations::write_relocation_map(&mut out, diff, options);
     }
     out
 }

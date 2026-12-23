@@ -59,6 +59,12 @@ pub(crate) struct DiffArgs {
     /// Include support and competing candidates.
     #[arg(long)]
     pub(crate) explain_matches: bool,
+    /// Summarize destinations and original source modules.
+    #[arg(long, visible_alias = "relocation-map")]
+    pub(crate) relocations: bool,
+    /// Review all removed and added comment groups.
+    #[arg(long, visible_aliases = ["lost-comments", "comment-diff"])]
+    pub(crate) comment_loss: bool,
     /// Count structural changes and touched lines.
     #[arg(long)]
     pub(crate) stat: bool,
