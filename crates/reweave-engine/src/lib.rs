@@ -9,7 +9,7 @@ mod verify;
 use std::{fmt, ops::Deref};
 
 pub use matching::{Correspondence, MatchOptions, correspond};
-use reweave_model::{CoverageReport, Diagnostic, RepositoryDiff, Snapshot, SourceForest};
+use reweave_model::{CoverageReport, Diagnostic, RepositoryDiff, Side, Snapshot, SourceForest};
 use reweave_parse::{ExtractionCache, ProfileError, ProfileSet, extract_cached};
 pub use verify::verify_diff;
 
@@ -120,8 +120,8 @@ fn analyze(old: SourceForest, new: SourceForest, options: &MatchOptions) -> Repo
     );
 
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
-    diagnostics.extend(old.diagnostics().iter().cloned());
-    diagnostics.extend(new.diagnostics().iter().cloned());
+    diagnostics.extend(old.diagnostics().iter().cloned().map(|d| d.on(Side::Old)));
+    diagnostics.extend(new.diagnostics().iter().cloned().map(|d| d.on(Side::New)));
     diagnostics.extend(matching.diagnostics);
     diagnostics.extend(local.diagnostics);
     diagnostics.extend(structural.diagnostics);
@@ -129,11 +129,14 @@ fn analyze(old: SourceForest, new: SourceForest, options: &MatchOptions) -> Repo
         let old_path = old.file(*old_file).path.as_str();
         let new_path = new.file(*new_file).path.as_str();
         if old_path != new_path {
-            diagnostics.push(Diagnostic::info(
-                format!("file `{old_path}` continues as `{new_path}`"),
-                Some(*old_file),
-                None,
-            ));
+            diagnostics.push(
+                Diagnostic::info(
+                    format!("file `{old_path}` continues as `{new_path}`"),
+                    Some(*old_file),
+                    None,
+                )
+                .on(Side::Old),
+            );
         }
     }
 

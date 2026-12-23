@@ -198,6 +198,7 @@ fn extract_with_cache(
                 if let Some(message) = message {
                     diagnostics.push(Diagnostic {
                         severity: Severity::Info,
+                        side: None,
                         message: message.clone(),
                         file: Some(file_id),
                         span: None,

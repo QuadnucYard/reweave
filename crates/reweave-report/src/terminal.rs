@@ -25,8 +25,8 @@ use lines::display_lines;
 use locations::{write_change_header, write_locations};
 use residual::render_residual;
 use reweave_model::{
-    ByteRange, ComparisonOwner, Diagnostic, EntityCategory, EntityChange, FileId, MatchState,
-    RepositoryDiff, Severity, SourceComparison, SourceEdit, SourceForest,
+    ByteRange, ComparisonOwner, EntityCategory, EntityChange, FileId, MatchState, RepositoryDiff,
+    Severity, SourceComparison, SourceEdit, SourceForest,
 };
 use sections::*;
 use statistics::write_entity_stats;
@@ -197,7 +197,7 @@ fn write_summary(out: &mut String, diff: &RepositoryDiff, options: &TerminalOpti
             "coverage: {}",
             colored(
                 style::error(),
-                format!("INCOMPLETE ({} errors)", diff.coverage.errors.len()),
+                format!("INCOMPLETE ({})", diff.coverage.errors.join(", ")),
                 options.color
             )
         );

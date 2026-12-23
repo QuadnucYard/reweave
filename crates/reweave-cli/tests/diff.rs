@@ -160,3 +160,33 @@ fn p01_mode_only_change_is_visible() {
             .contains("executable")
     );
 }
+
+#[test]
+fn unchecked_reviews_and_filtered_diagnostics_are_explicit() {
+    let old = tempdir().unwrap();
+    let new = tempdir().unwrap();
+    write(old.path(), "visible.rs", "fn f() {}\n");
+    write(new.path(), "hidden.rs", "fn malformed( {\n");
+    let output = from_to(old.path(), new.path())
+        .args(["--path", "visible.rs", "--no-verify"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        text.contains("unchecked") && !text.contains("hidden.rs"),
+        "{text}"
+    );
+    let json = from_to(old.path(), new.path())
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert!(
+        value["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["file"] == 0 && d["side"] == "new")
+    );
+}

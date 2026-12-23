@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::{
     entity::{Entity, EntityCategory, EntityExtent, MatchRole, SourcePart, Token},
-    ids::{ByteRange, EntityId, FileId},
+    ids::{ByteRange, EntityId, FileId, Side},
     path::RepoPath,
     source::SourceFile,
 };
@@ -30,6 +30,9 @@ pub struct Diagnostic {
     pub severity: Severity,
     /// Human-readable explanation.
     pub message: String,
+    /// Snapshot owning this file ID in a two-tree report.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub side: Option<Side>,
     /// Affected file when known.
     pub file: Option<FileId>,
     /// Affected range in the file.
@@ -37,6 +40,12 @@ pub struct Diagnostic {
 }
 
 impl Diagnostic {
+    /// Bind a snapshot-local finding to the corresponding comparison input.
+    pub fn on(mut self, side: Side) -> Self {
+        self.side = Some(side);
+        self
+    }
+
     /// Record an analysis limitation.
     pub fn warning(
         message: impl Into<String>,
@@ -46,6 +55,7 @@ impl Diagnostic {
         Self {
             severity: Severity::Warning,
             message: message.into(),
+            side: None,
             file,
             span,
         }
@@ -56,6 +66,7 @@ impl Diagnostic {
         Self {
             severity: Severity::Info,
             message: message.into(),
+            side: None,
             file,
             span,
         }

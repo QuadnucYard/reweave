@@ -46,6 +46,7 @@ impl ParsedDiagnostic {
     pub(super) fn with_file(self, file: FileId) -> Diagnostic {
         Diagnostic {
             severity: self.severity,
+            side: None,
             message: self.message,
             file: Some(file),
             span: self.span,
