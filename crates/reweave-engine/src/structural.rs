@@ -1,5 +1,7 @@
 //! Independent structural change properties derived from accepted matches.
 
+mod copies;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use reweave_model::{
@@ -100,6 +102,7 @@ pub fn analyze(
                 };
                 changes.push(EntityChange {
                     match_id: Some(entry.id),
+                    possible_copy_of: None,
                     old: Some(old_id),
                     new: Some(new_id),
                     old_path: Some(old.file(old_file).path.to_string()),
@@ -114,6 +117,7 @@ pub fn analyze(
             None => {
                 changes.push(EntityChange {
                     match_id: None,
+                    possible_copy_of: None,
                     old: Some(old_id),
                     new: None,
                     old_path: Some(old.file(old_file).path.to_string()),
@@ -131,6 +135,7 @@ pub fn analyze(
         }
     }
 
+    let retained = copies::retained(old, new, matches);
     for index in 0..new.entity_count() {
         let new_id = EntityId(index as u32);
         if new.entity(new_id).is_root() || new_to_match.contains_key(&new_id) {
@@ -141,6 +146,7 @@ pub fn analyze(
             match_id: None,
             old: None,
             new: Some(new_id),
+            possible_copy_of: retained.get(&copies::key(new, new_id)).copied().flatten(),
             old_path: None,
             new_path: Some(new.file(new_file).path.to_string()),
             old_name: None,

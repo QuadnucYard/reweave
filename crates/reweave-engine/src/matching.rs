@@ -141,6 +141,24 @@ pub fn correspond(
         }
     }
 
+    // Exact copies elsewhere need not displace a retained declaration.
+    // Equal contenders within the same file still tie.
+    for (&(a, b), edge) in &mut edges {
+        if !edge.evidence.exact_core {
+            continue;
+        }
+        let left = old.file_of(a);
+        let right = new.file_of(b);
+        if old.file(left).path == new.file(right).path
+            && old.parent(a) == Some(old.root(left))
+            && new.parent(b) == Some(new.root(right))
+            && old.source(left, old.entity(a).extent.core)
+                == new.source(right, new.entity(b).extent.core)
+        {
+            edge.score = 1.0;
+            edge.evidence.reason = "identical declaration retained at the same path".into();
+        }
+    }
     let (mut assignment, large_components) =
         assign_components(&edges, options.acceptance_threshold);
     // A tied parent assignment cannot lend its identity to a member.

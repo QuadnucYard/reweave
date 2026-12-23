@@ -46,6 +46,10 @@ pub(super) fn write_locations(
     change: &EntityChange,
     color: bool,
 ) {
+    if let Some(id) = change.possible_copy_of {
+        let path = &diff.old.file(diff.old.file_of(id)).path;
+        let _ = writeln!(out, "  possible copy of {path}#{}", id.0);
+    }
     match (&change.old_path, &change.new_path) {
         (Some(old), Some(new)) if old != new => {
             let _ = writeln!(

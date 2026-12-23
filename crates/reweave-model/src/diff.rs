@@ -39,6 +39,9 @@ pub struct ChangeProperties {
 pub struct EntityChange {
     /// Primary edge for continuing entities.
     pub match_id: Option<MatchId>,
+    /// A retained original with identical core bytes, for additions only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub possible_copy_of: Option<EntityId>,
     /// Original declaration if present.
     pub old: Option<EntityId>,
     /// Compared declaration if present.

@@ -188,6 +188,31 @@ fn added_type_does_not_show_field_separators_as_content() {
 }
 
 #[test]
+fn retained_original_and_copy_do_not_compete_for_primary_ownership() {
+    let retained = "fn original() { step(); }\n";
+    for edited in [retained, "fn original() { step(); }\nfn other() {}\n"] {
+        let diff = run(
+            &[("a.rs", retained)],
+            &[("a.rs", edited), ("b.rs", retained)],
+        );
+        let primary = diff.matches.first().unwrap();
+        assert_eq!(diff.matches.len(), 1);
+        assert_eq!(
+            diff.new.file(diff.new.file_of(primary.new)).path.as_str(),
+            "a.rs"
+        );
+        let copy = diff
+            .changes
+            .iter()
+            .find(|c| c.new_path.as_deref() == Some("b.rs"))
+            .unwrap();
+        assert!(copy.is_addition() && copy.match_id.is_none());
+        assert_eq!(copy.possible_copy_of, Some(primary.old));
+        assert!(terminal(&diff, &Default::default()).contains("possible copy of a.rs"));
+    }
+}
+
+#[test]
 fn meaningful_delimiters_stay_visible_in_residual_source() {
     let diff = run(&[("data.txt", "(\n")], &[("data.txt", ")\n")]);
     let text = terminal(&diff, &Default::default());
