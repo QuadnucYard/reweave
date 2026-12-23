@@ -1,16 +1,31 @@
 //! Capture both endpoints once and select a projection of the global comparison.
 
-use std::fmt::Write;
+use std::{fmt::Write, io};
 
 use reweave_engine::{Engine, MatchOptions};
-use reweave_report::{TerminalOptions, View, terminal};
+use reweave_report::{JsonOptions, TerminalOptions, View, terminal, write_json};
 
 use crate::{
-    args::{DiffArgs, ViewArg},
+    args::{DiffArgs, Format, ViewArg},
     output::{color_enabled, terminal_output},
 };
 
 pub(crate) fn run(engine: &mut Engine, args: DiffArgs) -> Result<u8, (bool, String)> {
+    match args.format {
+        Format::Terminal if args.self_contained || args.pretty => {
+            return Err((
+                false,
+                "--pretty and --self-contained require --format json".into(),
+            ));
+        }
+        Format::Json if args.exclude_pure_moves || !args.path.is_empty() => {
+            return Err((
+                false,
+                "--path and --exclude-pure-moves cannot filter canonical JSON".into(),
+            ));
+        }
+        _ => {}
+    }
     let old = args.capture.read(&args.from).map_err(|e| (false, e))?;
     let new = args.capture.read(&args.to).map_err(|e| (false, e))?;
     let policy = MatchOptions {
@@ -25,6 +40,19 @@ pub(crate) fn run(engine: &mut Engine, args: DiffArgs) -> Result<u8, (bool, Stri
             .map_err(|e| (true, e.to_string()))?
             .into_inner()
     };
+    let code = u8::from(args.exit_code && diff.has_changes());
+    if args.format == Format::Json {
+        let options = JsonOptions {
+            old: &old,
+            new: &new,
+            profile: &engine.profile_id(),
+            strict: args.strict,
+            self_contained: args.self_contained,
+            pretty: args.pretty,
+        };
+        write_json(&diff, &options, io::stdout().lock()).map_err(|e| (false, e.to_string()))?;
+        return Ok(code);
+    }
     let options = TerminalOptions {
         view: match args.view {
             ViewArg::Entity => View::Entity,
@@ -54,5 +82,5 @@ pub(crate) fn run(engine: &mut Engine, args: DiffArgs) -> Result<u8, (bool, Stri
     }
     text.push_str(&terminal(&diff, &options));
     terminal_output(&text, args.pager).map_err(|e| (false, e))?;
-    Ok(u8::from(args.exit_code && diff.has_changes()))
+    Ok(code)
 }

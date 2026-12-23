@@ -414,6 +414,7 @@ dependencies = [
  "reweave-engine",
  "reweave-model",
  "reweave-parse",
+ "serde",
  "serde_json",
 ]
 

@@ -47,6 +47,15 @@ pub(crate) struct DiffArgs {
     /// Display declarations touching either endpoint of a path glob.
     #[arg(long, value_name = "PATTERN")]
     pub(crate) path: Vec<Pattern>,
+    /// Output a terminal review or canonical JSON.
+    #[arg(long, value_enum, default_value_t = Format::Terminal)]
+    pub(crate) format: Format,
+    /// Embed all original text and binary payloads in JSON.
+    #[arg(long)]
+    pub(crate) self_contained: bool,
+    /// Indent JSON output.
+    #[arg(long)]
+    pub(crate) pretty: bool,
     /// Show declarations, item hunks or raw file changes.
     #[arg(long, value_enum, default_value_t = ViewArg::Entity)]
     pub(crate) view: ViewArg,
@@ -94,4 +103,10 @@ pub(crate) enum ViewArg {
     Entity,
     Hunks,
     Files,
+}
+
+#[derive(Clone, Copy, ValueEnum, PartialEq, Eq)]
+pub(crate) enum Format {
+    Terminal,
+    Json,
 }

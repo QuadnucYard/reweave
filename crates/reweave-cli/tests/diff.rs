@@ -1,5 +1,8 @@
 //! End-to-end terminal reviews and process exit codes.
 
+#[path = "diff/json.rs"]
+mod json;
+
 use std::{ffi::OsStr, path::Path, process::Command};
 
 use tempfile::tempdir;
