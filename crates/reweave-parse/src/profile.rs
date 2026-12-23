@@ -294,6 +294,12 @@ impl ProfileSet {
     }
 }
 
+/// Whether an unmatched parent-local declaration can continue independently.
+/// Only named fields have this exception in the bundled grammar.
+pub fn allows_relocation(syntax: &str) -> bool {
+    syntax == "field_declaration"
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

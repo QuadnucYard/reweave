@@ -352,6 +352,7 @@ dependencies = [
 name = "reweave-engine"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "reweave-model",
  "reweave-parse",
 ]

@@ -1,5 +1,9 @@
 //! Source comparison, change transport and verification.
 
+mod features;
+mod matching;
+
+pub use matching::{Correspondence, MatchOptions, correspond};
 use reweave_model::{Snapshot, SourceForest};
 use reweave_parse::{ExtractionCache, ProfileError, ProfileSet, extract_cached};
 
