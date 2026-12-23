@@ -123,6 +123,8 @@ pub enum TokenClass {
     Literal,
     /// Ordinary or documentation comment.
     Comment,
+    /// Whitespace inside a macro definition or invocation.
+    MacroWhitespace,
     /// Language keyword.
     Keyword,
     /// Punctuation or delimiter.

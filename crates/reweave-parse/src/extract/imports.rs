@@ -1,0 +1,98 @@
+//! Group adjacent imports from the same source.
+
+use reweave_model::{ByteRange, EntityCategory};
+
+use super::query::Candidate;
+
+/// Consecutive import declarations are presented as one entity. Per-statement
+/// import changes are mostly noise: the useful review unit is the import block.
+/// Only imports separated by whitespace are merged; comments, code, or nested
+/// declarations begin a new group.
+/// Extracts the first path segment of a `use` declaration. Imports such as
+/// `use std::{fmt, io};` and `use std::path::Path;` share the source `std`.
+fn import_source(bytes: &[u8], core: ByteRange) -> Option<Box<str>> {
+    let text = &bytes[core.as_usize()];
+    let mut index = 0;
+    while index < text.len() {
+        let starts_use = text[index..].starts_with(b"use")
+            && text
+                .get(index + 3)
+                .is_none_or(|byte| !byte.is_ascii_alphanumeric() && *byte != b'_');
+        if starts_use {
+            index += 3;
+            break;
+        }
+        index += 1;
+    }
+    if index >= text.len() && !text.ends_with(b"use") {
+        return None;
+    }
+    while text.get(index).is_some_and(u8::is_ascii_whitespace) {
+        index += 1;
+    }
+    while text.get(index..index + 2) == Some(b"::") {
+        index += 2;
+    }
+    let start = index;
+    while text
+        .get(index)
+        .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+    {
+        index += 1;
+    }
+    (index > start).then(|| {
+        String::from_utf8_lossy(&text[start..index])
+            .into_owned()
+            .into_boxed_str()
+    })
+}
+
+fn include_line_ending(end: u64, bytes: &[u8]) -> u64 {
+    match bytes.get(end as usize..end as usize + 2) {
+        Some([b'\r', b'\n']) => end + 2,
+        _ if bytes.get(end as usize) == Some(&b'\n') => end + 1,
+        _ => end,
+    }
+}
+
+pub(super) fn group_consecutive_imports(
+    mut candidates: Vec<Candidate>,
+    bytes: &[u8],
+) -> Vec<Candidate> {
+    let mut grouped = Vec::with_capacity(candidates.len());
+    let mut pending: Option<Candidate> = None;
+    for mut candidate in candidates.drain(..) {
+        if candidate.category == EntityCategory::Import {
+            // Imports from the same source form one review item. A single
+            // import is still a one-statement group. Body features over the
+            // whole group make import-only edits matchable. Include the
+            // terminating newline so adding another import does not turn the
+            // previous last line into a replacement.
+            candidate.name = import_source(bytes, candidate.core);
+            candidate.name_span = None;
+            candidate.core.end = include_line_ending(candidate.core.end, bytes);
+            candidate.full.end = include_line_ending(candidate.full.end, bytes);
+            candidate.syntax_kind = "imports".into();
+            candidate.body = Some(candidate.core);
+        }
+        if let Some(current) = pending.as_mut() {
+            let adjacent_imports = current.category == EntityCategory::Import
+                && candidate.category == EntityCategory::Import
+                && current.name == candidate.name
+                && current.full.end <= candidate.full.start
+                && bytes[current.full.end as usize..candidate.full.start as usize]
+                    .iter()
+                    .all(u8::is_ascii_whitespace);
+            if adjacent_imports {
+                current.core.end = candidate.core.end.max(current.core.end);
+                current.full.end = candidate.full.end.max(current.full.end);
+                current.body = Some(current.core);
+                continue;
+            }
+            grouped.push(pending.take().expect("pending candidate exists"));
+        }
+        pending = Some(candidate);
+    }
+    grouped.extend(pending);
+    grouped
+}

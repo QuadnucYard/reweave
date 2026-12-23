@@ -1,0 +1,18 @@
+schema_version = 1
+language = "rust"
+grammar = "tree-sitter-rust 0.24"
+extensions = ["rs"]
+
+[entities]
+query = "entities.scm"
+
+[extent]
+preceding_attachments = ["attribute_item"]
+preceding_doc_comments = true
+trailing_same_line_comment = true
+
+[roles]
+parent_local = ["member", "import"]
+
+[matching]
+ignored_node_kinds = ["visibility_modifier"]

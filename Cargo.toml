@@ -10,9 +10,14 @@ rust-version = "1.98"
 publish = false
 
 [workspace.dependencies]
+reweave-model = { path = "crates/reweave-model" }
+
 blake3 = "1.8"
 clap = "4.6"
 serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+tree-sitter = "=0.27.2"
+tree-sitter-rust = "=0.24.2"
 
 [workspace.lints.rust]
 missing_docs = "warn"
