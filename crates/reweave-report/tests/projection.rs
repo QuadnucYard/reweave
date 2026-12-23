@@ -2,6 +2,8 @@
 
 #[path = "projection/entities.rs"]
 mod entities;
+#[path = "projection/files.rs"]
+mod files;
 #[path = "projection/hunks.rs"]
 mod hunks;
 

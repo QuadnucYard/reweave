@@ -6,6 +6,7 @@ use anstyle::Style;
 
 use super::*;
 use crate::intraline;
+
 pub(super) fn render_comparison(
     out: &mut String,
     diff: &RepositoryDiff,
@@ -23,11 +24,17 @@ pub(super) fn render_comparison(
     {
         return;
     }
-    let selected = context_ranges(&lines, options.context);
+
     let hunks = matches!(options.view, View::Hunks);
     if hunks && write_files {
         write_hunk_files(out, diff, comparison, options.color);
     }
+    render_lines(out, &lines, options);
+}
+
+pub(super) fn render_lines(out: &mut String, lines: &[Display], options: &TerminalOptions) {
+    let selected = context_ranges(lines, options.context);
+    let hunks = options.view != View::Entity;
     let mut last_printed: Option<usize> = None;
     for (start, end) in selected {
         if let Some(previous) = last_printed {
@@ -48,8 +55,8 @@ pub(super) fn render_comparison(
             }
         }
         if hunks {
-            let mut old_start = hunk_start(&lines, start, true);
-            let mut new_start = hunk_start(&lines, start, false);
+            let mut old_start = hunk_start(lines, start, true);
+            let mut new_start = hunk_start(lines, start, false);
             let old_count: u64 = lines[start..end].iter().map(|line| line.old_count).sum();
             let new_count: u64 = lines[start..end].iter().map(|line| line.new_count).sum();
             if old_count == 0 {
@@ -82,11 +89,13 @@ pub(super) fn render_comparison(
             } else {
                 line.old_number.or(line.new_number)
             };
-            let _ = write!(out, "  ");
-            style::start(out, style::dim(), options.color);
-            let _ = write!(out, "{:>5}", display_number.unwrap_or(0));
-            style::end(out, style::dim(), options.color);
-            let _ = write!(out, " ");
+            if options.view != View::Files || line.prefix == '~' {
+                let _ = write!(out, "  ");
+                style::start(out, style::dim(), options.color);
+                let _ = write!(out, "{:>5}", display_number.unwrap_or(0));
+                style::end(out, style::dim(), options.color);
+                let _ = write!(out, " ");
+            }
             if let Some(ranges) = emphasis[relative].as_deref() {
                 let _ = write!(out, "{}", colored(line_style, line.prefix, options.color));
                 let segment_style = if line.prefix == '+' {
@@ -97,7 +106,11 @@ pub(super) fn render_comparison(
                 intraline::write_inline(out, &line.text, ranges, segment_style, options.color);
                 let _ = writeln!(out);
             } else if line.prefix == ' ' {
-                let _ = writeln!(out, "{}{}", line.prefix, line.text);
+                let _ = writeln!(
+                    out,
+                    "{}",
+                    colored(style::dim(), format!(" {}", line.text), options.color)
+                );
             } else {
                 let _ = write!(out, "{}", colored(line_style, line.prefix, options.color));
                 let text_style = match line.prefix {

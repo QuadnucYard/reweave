@@ -2,6 +2,7 @@
 
 mod entities;
 mod evidence;
+mod files;
 mod hunks;
 mod imports;
 mod lines;
@@ -9,6 +10,7 @@ mod locations;
 mod residual;
 mod sections;
 mod statistics;
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
@@ -39,6 +41,8 @@ pub enum View {
     Entity,
     /// Entity changes with unified `@@` hunk headers and per-hunk file names.
     Hunks,
+    /// Complete file contents under the recorded root pairing.
+    Files,
 }
 
 /// Presentation policy. All filters operate on the finished comparison.
@@ -89,9 +93,12 @@ pub fn terminal(diff: &RepositoryDiff, options: &TerminalOptions) -> String {
     let mut out = String::new();
     let caches = Caches::build(diff);
     write_summary(&mut out, diff, options);
-    entities::write_entities(&mut out, diff, &caches, options);
+    files::write_entries(&mut out, diff, &caches, options);
+    if options.view != View::Files {
+        entities::write_entities(&mut out, diff, &caches, options);
+    }
     evidence::write_evidence(&mut out, diff, options);
-    if options.stats {
+    if options.stats && options.view != View::Files {
         write_entity_stats(&mut out, diff, &caches, options.color);
     }
     out

@@ -29,6 +29,7 @@ pub(crate) fn run(engine: &mut Engine, args: DiffArgs) -> Result<u8, (bool, Stri
         view: match args.view {
             ViewArg::Entity => View::Entity,
             ViewArg::Hunks => View::Hunks,
+            ViewArg::Files => View::Files,
         },
         paths: args.path,
         stats: args.stat,

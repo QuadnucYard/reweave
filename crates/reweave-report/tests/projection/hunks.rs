@@ -140,8 +140,7 @@ fn intraline_highlight_marks_only_inserted_text() {
         &[("src/a.rs", "fn f() {\n    g(1);\n}\n")],
         &[("src/a.rs", "fn f() {\n    g(1, 2);\n}\n")],
     );
-    {
-        let view = View::Hunks;
+    for view in [View::Hunks, View::Files] {
         let output = terminal(
             &diff,
             &TerminalOptions {

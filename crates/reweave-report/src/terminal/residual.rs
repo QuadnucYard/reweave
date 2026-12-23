@@ -44,6 +44,17 @@ pub(super) fn render_residual(
         if !options.visible(paths.0, paths.1) {
             continue;
         }
+        if comparisons.iter().any(|unit| {
+            unit.old_parts
+                .iter()
+                .any(|span| !diff.old.file(span.file).is_text())
+                || unit
+                    .new_parts
+                    .iter()
+                    .any(|span| !diff.new.file(span.file).is_text())
+        }) {
+            continue;
+        }
         let meaningful: Vec<&SourceComparison> = comparisons
             .iter()
             .copied()

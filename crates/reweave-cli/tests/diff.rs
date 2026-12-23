@@ -136,3 +136,24 @@ fn p07_either_path_selects_a_move_and_only_its_own_edits() {
         );
     }
 }
+
+#[test]
+#[cfg(unix)]
+fn p01_mode_only_change_is_visible() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+    let a = tempdir().unwrap();
+    let b = tempdir().unwrap();
+    write(a.path(), "script", "");
+    write(b.path(), "script", "");
+    fs::set_permissions(b.path().join("script"), fs::Permissions::from_mode(0o755)).unwrap();
+    let result = from_to(a.path(), b.path())
+        .args(["--view", "files", "--exit-code"])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(1));
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .contains("executable")
+    );
+}

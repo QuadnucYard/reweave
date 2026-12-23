@@ -47,7 +47,7 @@ pub(crate) struct DiffArgs {
     /// Display declarations touching either endpoint of a path glob.
     #[arg(long, value_name = "PATTERN")]
     pub(crate) path: Vec<Pattern>,
-    /// Group by declaration or show item-local unified hunks.
+    /// Show declarations, item hunks or raw file changes.
     #[arg(long, value_enum, default_value_t = ViewArg::Entity)]
     pub(crate) view: ViewArg,
     /// Exclude tentative continuations.
@@ -87,4 +87,5 @@ pub(crate) enum When {
 pub(crate) enum ViewArg {
     Entity,
     Hunks,
+    Files,
 }
