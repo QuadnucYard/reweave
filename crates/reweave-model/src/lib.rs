@@ -10,7 +10,9 @@ pub mod snapshot;
 pub mod source;
 pub mod verify;
 
-pub use correspondence::{Alternative, EntityMatch, MatchEvidence, MatchState};
+pub use correspondence::{
+    Alternative, Contribution, Distribution, EntityMatch, MatchEvidence, MatchState,
+};
 pub use diff::{
     ChangeProperties, ComparisonOwner, CoverageReport, EntityChange, RepositoryDiff,
     SourceComparison, SourceEdit, indentation_only,

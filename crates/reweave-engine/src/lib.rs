@@ -146,6 +146,8 @@ fn analyze(old: SourceForest, new: SourceForest, options: &MatchOptions) -> Repo
         matches: matching.matches,
         alternatives: matching.alternatives,
         changes: structural.changes,
+        splits: structural.splits,
+        consolidations: structural.consolidations,
         comparisons: local.comparisons,
         root_matches: matching.root_matches,
         diagnostics,

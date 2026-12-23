@@ -47,7 +47,7 @@ struct Projection<'a> {
 
 impl Serialize for Projection<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut doc = serializer.serialize_struct("Diff", 12)?;
+        let mut doc = serializer.serialize_struct("Diff", 14)?;
         let diff = self.diff;
         let opts = self.options;
         doc.serialize_field("schema_version", &2u32)?;
@@ -82,6 +82,8 @@ impl Serialize for Projection<'_> {
         doc.serialize_field("matches", &diff.matches)?;
         doc.serialize_field("alternatives", &diff.alternatives)?;
         doc.serialize_field("changes", &diff.changes)?;
+        doc.serialize_field("splits", &diff.splits)?;
+        doc.serialize_field("consolidations", &diff.consolidations)?;
         doc.serialize_field("comparisons", &diff.comparisons)?;
         let roots = diff
             .root_matches

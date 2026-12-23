@@ -40,6 +40,32 @@ fn parser_reorg_fixture_matches_ground_truth() {
         .unwrap();
     assert!(diff.coverage.complete, "{:?}", diff.coverage.errors);
 
+    let split = diff
+        .splits
+        .iter()
+        .find(|s| diff.old.entity(s.parent).is_root())
+        .unwrap();
+    // The two types and the three methods leaving the old impl move independently.
+    assert_eq!(split.total, 5);
+    let counts = split
+        .groups
+        .iter()
+        .map(|group| {
+            (
+                diff.new.file(diff.new.file_of(group.parent)).path.as_str(),
+                group.matches.len(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        counts,
+        [
+            ("src/cursor.rs", 2),
+            ("src/stmt.rs", 1),
+            ("src/types.rs", 2)
+        ]
+    );
+
     let expected: Value =
         serde_json::from_slice(&std::fs::read(root.join("expected.json")).unwrap()).unwrap();
 

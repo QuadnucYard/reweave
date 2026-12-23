@@ -4,6 +4,30 @@ use serde::Serialize;
 
 use crate::{EntityId, MatchId};
 
+/// How the continuing children of a file or container are distributed.
+#[derive(Debug, Clone, Serialize)]
+pub struct Distribution {
+    /// Original parent for a split or new parent for a consolidation.
+    pub parent: EntityId,
+    /// Number of independent continuations, counting each subtree once.
+    pub total: usize,
+    /// Contributions in opposite-side parent order.
+    pub groups: Vec<Contribution>,
+}
+
+/// One contribution to a split or consolidation, without additional ownership.
+#[derive(Debug, Clone, Serialize)]
+pub struct Contribution {
+    /// Parent on the other side.
+    pub parent: EntityId,
+    /// Primary pairs that supply this contribution, including header evidence.
+    pub matches: Vec<MatchId>,
+    /// Number of tentative matches included in the contribution.
+    pub tentative: usize,
+    /// Whether these children stayed with their corresponding parent.
+    pub retained: bool,
+}
+
 /// Confidence of a proposed continuation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]

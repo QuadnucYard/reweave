@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::{
-    Alternative, Diagnostic, EntityMatch, SourceSpan,
+    Alternative, Diagnostic, Distribution, EntityMatch, SourceSpan,
     forest::SourceForest,
     ids::{ByteRange, ComparisonId, EntityId, FileId, MatchId, Side, SourceRef},
 };
@@ -212,6 +212,10 @@ pub struct RepositoryDiff {
     pub alternatives: Vec<Alternative>,
     /// Declaration-level facts, including unchanged continuations.
     pub changes: Vec<EntityChange>,
+    /// Parents contributing children to multiple destinations.
+    pub splits: Vec<Distribution>,
+    /// Parents receiving children from multiple origins.
+    pub consolidations: Vec<Distribution>,
     /// Exact accounting of both inventories.
     pub comparisons: Vec<SourceComparison>,
     /// Old file root to new file root, used for residual alignment.

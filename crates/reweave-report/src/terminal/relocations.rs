@@ -1,5 +1,7 @@
 //! Group moves by destination and source module.
 
+use reweave_model::{Distribution, EntityId};
+
 use super::*;
 
 pub(super) fn write_relocation_map(
@@ -28,6 +30,17 @@ pub(super) fn write_relocation_map(
             .entry(old_path)
             .or_default()
             .push(change);
+    }
+    if !options.exclude_pure_moves {
+        describe(out, "split", &diff.splits, &diff.old, &diff.new, options);
+        describe(
+            out,
+            "consolidation",
+            &diff.consolidations,
+            &diff.new,
+            &diff.old,
+            options,
+        );
     }
     if destinations.is_empty() {
         return;
@@ -76,4 +89,50 @@ pub(super) fn write_relocation_map(
             }
         }
     }
+}
+
+fn describe(
+    out: &mut String,
+    kind: &str,
+    summaries: &[Distribution],
+    source: &SourceForest,
+    other: &SourceForest,
+    options: &TerminalOptions,
+) {
+    for summary in summaries {
+        let path = source.file(source.file_of(summary.parent)).path.as_str();
+        let mut printed = false;
+        for group in &summary.groups {
+            let target = other.file(other.file_of(group.parent)).path.as_str();
+            if !options.visible(Some(path), Some(target)) {
+                continue;
+            }
+            if !printed {
+                let _ = writeln!(
+                    out,
+                    "\n{kind} of continuing children in {}",
+                    label(source, summary.parent)
+                );
+                printed = true;
+            }
+            let retained = if group.retained { " retained" } else { "" };
+            let _ = writeln!(
+                out,
+                "  {}  {}/{}{retained}, {} tentative",
+                label(other, group.parent),
+                group.matches.len(),
+                summary.total,
+                group.tentative
+            );
+        }
+    }
+}
+
+fn label(forest: &SourceForest, id: EntityId) -> String {
+    let path = &forest.file(forest.file_of(id)).path;
+    if forest.entity(id).is_root() {
+        return path.to_string();
+    }
+    let name = locations::parent_label(forest, id).unwrap_or_default();
+    format!("{path}::{name}#{}", id.0)
 }

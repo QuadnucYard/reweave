@@ -213,6 +213,32 @@ fn retained_original_and_copy_do_not_compete_for_primary_ownership() {
 }
 
 #[test]
+fn split_and_consolidation_count_subtrees_and_include_the_retained_part() {
+    let together = [("a.rs", "fn stay() {}\nstruct Moved { x: u8, y: u8 }\n")];
+    let apart = [
+        ("a.rs", "fn stay() {}\n"),
+        ("b.rs", "struct Moved { x: u8, y: u8 }\n"),
+    ];
+    let options = TerminalOptions {
+        relocations: true,
+        ..Default::default()
+    };
+    let forward = run(&together, &apart);
+    assert_eq!(forward.splits.len(), 1);
+    assert_eq!(forward.splits[0].total, 2);
+    let text = terminal(&forward, &options);
+    assert!(
+        text.contains("split of continuing children in a.rs") && text.contains("1/2 retained"),
+        "{text}"
+    );
+    let backward = run(&apart, &together);
+    assert!(backward.splits.is_empty());
+    assert_eq!(backward.consolidations.len(), 1);
+    assert_eq!(backward.consolidations[0].total, 2);
+    assert!(terminal(&backward, &options).contains("consolidation of continuing children in a.rs"));
+}
+
+#[test]
 fn meaningful_delimiters_stay_visible_in_residual_source() {
     let diff = run(&[("data.txt", "(\n")], &[("data.txt", ")\n")]);
     let text = terminal(&diff, &Default::default());

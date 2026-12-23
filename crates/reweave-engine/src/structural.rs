@@ -1,17 +1,20 @@
 //! Independent structural change properties derived from accepted matches.
 
 mod copies;
+mod distributions;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use reweave_model::{
-    ChangeProperties, Diagnostic, EntityCategory, EntityChange, EntityId, EntityMatch, FileId,
-    MatchId, SourceForest,
+    ChangeProperties, Diagnostic, Distribution, EntityCategory, EntityChange, EntityId,
+    EntityMatch, FileId, MatchId, SourceForest,
 };
 
 #[derive(Debug, Default)]
 pub struct StructuralResult {
     pub changes: Vec<EntityChange>,
+    pub splits: Vec<Distribution>,
+    pub consolidations: Vec<Distribution>,
     pub diagnostics: Vec<Diagnostic>,
 }
 
@@ -164,8 +167,11 @@ pub fn analyze(
         diagnostics.push(Diagnostic::info("no entity changes", None, None));
     }
 
+    let (splits, consolidations) = distributions::group(old, new, matches);
     StructuralResult {
         changes,
+        splits,
+        consolidations,
         diagnostics,
     }
 }
