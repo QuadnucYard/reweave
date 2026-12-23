@@ -2,6 +2,7 @@
 
 pub(crate) mod directory;
 mod git;
+mod jj;
 
 use std::{
     collections::BTreeMap,
@@ -51,8 +52,11 @@ pub(crate) fn capture(args: &DiffArgs) -> Result<[Snapshot; 2], String> {
     }
 
     let root = discover(args.repository.as_deref().unwrap_or(Path::new(".")))?;
-    let [old, new] = git::trees(&root, inputs)?;
-    let blobs = git::blobs(git::command(&root), [&old, &new])?;
+    let ([old, new], blobs) = if root.join(".jj").is_dir() {
+        jj::capture(&root, inputs)?
+    } else {
+        git::capture(&root, inputs)?
+    };
     let build = |input, tree: Tree| match input {
         Input::Live(path) => args.capture.read(path),
         _ => tree.snapshot(&blobs),
@@ -65,7 +69,9 @@ fn discover(start: &Path) -> Result<PathBuf, String> {
         .canonicalize()
         .map_err(|e| format!("repository {}: {e}", start.display()))?;
     for dir in start.ancestors() {
-        if dir.join(".git").exists() || (dir.join("HEAD").is_file() && dir.join("objects").is_dir())
+        if dir.join(".jj").is_dir()
+            || dir.join(".git").exists()
+            || (dir.join("HEAD").is_file() && dir.join("objects").is_dir())
         {
             return Ok(dir.into());
         }
@@ -129,7 +135,7 @@ fn object_id(id: &str) -> Result<String, String> {
     }
 }
 
-fn only_parent(parents: &[String]) -> Result<Option<String>, String> {
+fn only_parent<T: Clone>(parents: &[T]) -> Result<Option<T>, String> {
     match parents {
         [] => Ok(None),
         [id] => Ok(Some(id.clone())),

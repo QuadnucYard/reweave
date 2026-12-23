@@ -2,6 +2,8 @@
 
 #[path = "diff/git.rs"]
 mod git;
+#[path = "diff/jj.rs"]
+mod jj;
 #[path = "diff/json.rs"]
 mod json;
 

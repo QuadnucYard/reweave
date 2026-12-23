@@ -24,19 +24,30 @@ pub(super) fn command(root: &Path) -> Command {
     git
 }
 
-pub(super) fn trees(root: &Path, inputs: [Input<'_>; 2]) -> Result<[Tree; 2], String> {
+pub(super) fn capture(root: &Path, inputs: [Input<'_>; 2]) -> Result<([Tree; 2], Blobs), String> {
     let resolve = |input| {
         let Input::Revision(selector) = input else {
             return Ok(None);
         };
-        let bytes = output(command(root).args([
-            "rev-parse",
-            "--verify",
-            "--end-of-options",
-            &format!("{selector}^{{commit}}"),
-        ]))
-        .map_err(|e| format!("revision {selector:?}: {e}"))?;
-        object_id(String::from_utf8_lossy(&bytes).trim()).map(Some)
+        let result = command(root)
+            .args([
+                "-c",
+                "core.warnAmbiguousRefs=true",
+                "rev-parse",
+                "--verify",
+                "--end-of-options",
+                &format!("{selector}^{{commit}}"),
+            ])
+            .output()
+            .map_err(|e| format!("revision {selector:?}: {e}"))?;
+        // Git can resolve an ambiguous branch/tag name with a warning.
+        if !result.status.success() || !result.stderr.is_empty() {
+            return Err(format!(
+                "git revision {selector:?}: {}",
+                String::from_utf8_lossy(&result.stderr).trim()
+            ));
+        }
+        object_id(String::from_utf8_lossy(&result.stdout).trim()).map(Some)
     };
     let to = resolve(inputs[1])?;
     let from = if matches!(inputs[0], Input::Parent) {
@@ -44,7 +55,9 @@ pub(super) fn trees(root: &Path, inputs: [Input<'_>; 2]) -> Result<[Tree; 2], St
     } else {
         resolve(inputs[0])?
     };
-    Ok([tree(root, from)?, tree(root, to)?])
+    let trees = [tree(root, from)?, tree(root, to)?];
+    let blobs = blobs(command(root), [&trees[0], &trees[1]])?;
+    Ok((trees, blobs))
 }
 
 fn parent(root: &Path, id: &str) -> Result<Option<String>, String> {
