@@ -1,5 +1,7 @@
 //! End-to-end terminal reviews and process exit codes.
 
+#[path = "diff/git.rs"]
+mod git;
 #[path = "diff/json.rs"]
 mod json;
 
@@ -10,6 +12,12 @@ use tempfile::tempdir;
 fn from_to(from: impl AsRef<OsStr>, to: impl AsRef<OsStr>) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_reweave"));
     command.arg("diff").arg("-f").arg(from).arg("-t").arg(to);
+    command
+}
+
+fn revision(selector: &str) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_reweave"));
+    command.args(["diff", "-r", selector]);
     command
 }
 

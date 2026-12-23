@@ -8,6 +8,7 @@ use reweave_report::{JsonOptions, TerminalOptions, View, terminal, write_json};
 use crate::{
     args::{DiffArgs, Format, ViewArg},
     output::{color_enabled, terminal_output},
+    providers::capture,
 };
 
 pub(crate) fn run(engine: &mut Engine, args: DiffArgs) -> Result<u8, (bool, String)> {
@@ -26,8 +27,7 @@ pub(crate) fn run(engine: &mut Engine, args: DiffArgs) -> Result<u8, (bool, Stri
         }
         _ => {}
     }
-    let old = args.capture.read(&args.from).map_err(|e| (false, e))?;
-    let new = args.capture.read(&args.to).map_err(|e| (false, e))?;
+    let [old, new] = capture(&args).map_err(|e| (false, e))?;
     let policy = MatchOptions {
         strict: args.strict,
         ..Default::default()

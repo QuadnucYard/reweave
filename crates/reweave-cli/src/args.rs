@@ -36,12 +36,18 @@ pub(crate) enum Command {
 
 #[derive(Args)]
 pub(crate) struct DiffArgs {
-    /// Original file or directory.
-    #[arg(short = 'f', long)]
-    pub(crate) from: PathBuf,
-    /// Compared file or directory.
-    #[arg(short = 't', long)]
-    pub(crate) to: PathBuf,
+    /// Original file, directory or revision.
+    #[arg(short = 'f', long, requires = "to", required_unless_present = "rev")]
+    pub(crate) from: Option<PathBuf>,
+    /// Compared file, directory or revision.
+    #[arg(short = 't', long, requires = "from", required_unless_present = "rev")]
+    pub(crate) to: Option<PathBuf>,
+    /// Compare a revision to its sole parent or the empty tree.
+    #[arg(short='r', long, visible_alias="ref", conflicts_with_all=["from","to"])]
+    pub(crate) rev: Option<String>,
+    /// Select the repository for revision lookups.
+    #[arg(short = 'R', long, visible_alias = "repo")]
+    pub(crate) repository: Option<PathBuf>,
     #[command(flatten)]
     pub(crate) capture: Capture,
     /// Display declarations touching either endpoint of a path glob.
