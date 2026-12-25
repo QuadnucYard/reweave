@@ -14,7 +14,7 @@ Use [inspection and diff options](cli.md#review-and-inspection) with files, dire
 
 A single file is a tree with one entry. Distinguish absence from an empty file and preserve executable mode, entry kind, literal link target and exact bytes. Identify excluded or unavailable inputs and changes during capture. Reject a comparison that requires unavailable bytes. Treat malformed, oversized and unsupported source as inspectable bytes with explicit limits on structural analysis.
 
-For Rust, expose declarations and nested members with their parents, owner hints, roles, headers, bodies, core and full ranges. Show where each fragment and child occurs. The full inventory and original bytes must be recoverable even on invalid syntax. Keep Python decorators attached to their declarations and distinguish suite indentation from changes inside multiline strings.
+For supported languages (Rust, JavaScript/JSX, TypeScript/TSX, Python and Typst), expose declarations and nested members with their parents, owner hints, roles, headers, bodies, core and full ranges. Show where each fragment and child occurs. The full inventory and original bytes must be recoverable even on invalid syntax. Keep attached wrappers such as Python decorators, JS/TS `export` and `declare` statements, and Typst `#` code prefixes within each entity's full span while preserving the inner declaration kind. Distinguish structural indentation from changes inside multiline strings, template literals and raw blocks.
 
 ## Identity and uncertainty
 
@@ -45,7 +45,7 @@ Group the review by source, destination or container using existing placement fa
 
 ### Comment comparison
 
-Collect full line and block comments including function interiors. Merge consecutive standalone line comments. Keep doc paragraphs together over blank lines when no intervening code exists. Keep trailing comments and comments belonging to different items distinguishable. For content comparison, ignore leading indentation and comment markers while retaining the text. Count each occurrence once across the two repositories, including repeated groups.
+Collect full line (`//`, `#`) and block comments including function interiors. Merge consecutive standalone line comments of the same style. Keep doc paragraphs together over blank lines when no intervening code exists. Keep trailing comments and comments belonging to different items distinguishable. For content comparison, ignore leading indentation and comment markers while retaining the text. Count each occurrence once across the two repositories, including repeated groups.
 
 Print removed groups first and added groups second, with full text, path, line, doc or ordinary kind, enclosing item head and whether the item continues, was removed or is new. A partially shortened doc shows both full versions. Moving, reindenting or changing `///` to `//!` alone need not count as comment-content loss. Exact source and changed attachment remain separate verified facts. Report a change of owner or attachment independently, even if the same text occurs equally often in both trees. Normalized equality cannot authorize restoring, relocating or deleting a comment.
 

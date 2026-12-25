@@ -120,7 +120,7 @@ fn p08_encodings_preserve_the_same_binary_and_text_inputs() {
     assert_eq!(report["metadata"]["policy"], "review-v1");
     assert_eq!(
         report["metadata"]["languages"],
-        json!(["rust", "javascript", "typescript", "tsx", "python"])
+        json!(["rust", "javascript", "typescript", "tsx", "python", "typst"])
     );
     assert_eq!(
         report["snapshots"]["old"]["files"][0]["bytes"],

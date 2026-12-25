@@ -2,8 +2,8 @@
 
 Reweave follows declarations across files so you can review a refactor
 and the edits inside each moved item together. It supports Rust,
-JavaScript/JSX, TypeScript/TSX and Python out of the box. The current
-CLI provides read-only `inspect` and two-tree `diff`. The
+JavaScript/JSX, TypeScript/TSX, Python and Typst out of the box. The
+current CLI provides read-only `inspect` and two-tree `diff`. The
 [design](docs/design/README.md) also describes planned editing, transport
 and conflict recovery workflows.
 
@@ -66,6 +66,7 @@ Reweave ships declarative Tree-sitter profiles under
 | TypeScript | `.ts`, `.mts`, `.cts` | Same JS declarations plus interfaces, type aliases, enums, namespaces, abstract classes, signatures and `declare` wrappers; accessibility and override modifiers do not break matching. |
 | TSX | `.tsx` | TypeScript profile with the TSX grammar for JSX syntax in TypeScript files. |
 | Python | `.py`, `.pyi` | Functions, methods, classes, class fields, top-level bindings, `type` aliases and `import`/`from` groups; decorators stay attached and `#` comment groups participate in `--comment-loss`. |
+| Typst | `.typ` | `#let` functions and bindings, `#import`/`#include` groups, headings, `#set` and `#show` rules; `#` prefixes and `///` doc comments stay attached. |
 
 Files with other extensions, binary files and inputs above 16 MiB retain
 their exact bytes without declaration extraction. Matching stays within

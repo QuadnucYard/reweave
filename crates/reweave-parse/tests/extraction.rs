@@ -8,6 +8,8 @@ mod python;
 mod rust;
 #[path = "extraction/typescript.rs"]
 mod typescript;
+#[path = "extraction/typst.rs"]
+mod typst;
 
 use std::collections::BTreeSet;
 

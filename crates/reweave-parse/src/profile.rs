@@ -553,6 +553,12 @@ impl ProfileSet {
             &tree_sitter_python::LANGUAGE.into(),
             "tree-sitter-python 0.25",
         )?)?;
+        set.add(LanguageProfile::from_parts(
+            include_str!("../languages/typst/language.toml"),
+            include_str!("../languages/typst/entities.scm"),
+            &tree_sitter_typst::LANGUAGE.into(),
+            "tree-sitter-typst 0.1",
+        )?)?;
         Ok(set)
     }
 
@@ -609,6 +615,7 @@ mod tests {
             ("src/app.tsx", "tsx"),
             ("src/app.py", "python"),
             ("src/app.pyi", "python"),
+            ("docs/paper.typ", "typst"),
         ] {
             let profile = set
                 .profile_for_path(&RepoPath::new(path).unwrap())

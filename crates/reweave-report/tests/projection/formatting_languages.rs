@@ -29,3 +29,13 @@ fn python_brace_and_comma_changes_stay_visible_in_containers_and_intraline() {
         "{plain}"
     );
 }
+
+#[test]
+fn typst_brace_only_container_change_is_not_suppressed() {
+    let old = "/// Helper.\n#let wrap(body) = {\n  body\n}\n";
+    let new = "/// Helper.\n#let wrap(body) = body\n";
+    let diff = run(&[("paper/lib.typ", old)], &[("paper/lib.typ", new)]);
+    let plain = terminal(&diff, &TerminalOptions::default());
+    assert!(plain.contains("wrap"), "{plain}");
+    assert!(plain.contains("-#let wrap(body) = {"), "{plain}");
+}

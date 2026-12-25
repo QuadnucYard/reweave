@@ -51,7 +51,7 @@ struct Forest {
 
 Keep three facts separate. Physical location describes the file and range. Lexical parent describes containment. An owner hint describes, for example, the target type of an `impl`. Two implementation blocks can have the same owner. A syntax hint cannot establish type identity.
 
-A profile under `languages/<language>/` contains `language.toml`, `entities.scm`, token and attachment rules, insertion capabilities and profile cases. Version the schema, dialects, grammar, extensions, query bytes, priorities, compatible kinds, parent rules, wrappers, protected regions, indentation and separators. Reject incompatible grammars, unknown required captures, ambiguous associations and invalid priorities at load time. Load only trusted bundled grammars. The profile supplies data and typed policies. The assignment engine has no Rust branches.
+A profile under `languages/<language>/` contains `language.toml`, `entities.scm`, token and attachment rules, insertion capabilities and profile cases. Bundled profiles currently cover `rust` (`.rs`), `javascript` (`.js`, `.mjs`, `.cjs`, `.jsx`), `typescript` (`.ts`, `.mts`, `.cts`), `tsx` (`.tsx`), `python` (`.py`, `.pyi`) and `typst` (`.typ`). Version the schema, dialects, grammar, extensions, query bytes, priorities, compatible kinds, parent rules, wrappers, protected regions, indentation and separators. Reject incompatible grammars, unknown required captures, ambiguous associations and invalid priorities at load time. Load only trusted bundled grammars. The profile supplies data and typed policies. The assignment engine has no language-specific branches.
 
 For example, the interpreter handles each query match as a unit so that a name, owner and body stay associated with the right entity.
 

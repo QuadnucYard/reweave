@@ -1,0 +1,49 @@
+schema_version = 1
+language = "typst"
+grammar = "tree-sitter-typst 0.1"
+extensions = ["typ"]
+
+[entities]
+query = "entities.scm"
+
+[extent]
+preceding_attachments = []
+wrapper_rules = [
+  { kind = "code", single_named_child = true },
+]
+preceding_doc_comments = true
+trailing_same_line_comment = true
+
+[roles]
+parent_local = ["member", "import"]
+
+[matching]
+ignored_node_kinds = []
+
+[tokens]
+comment_kinds = ["line_comment", "block_comment"]
+identifier_kinds = ["identifier", "label", "math_ident", "ref_marker"]
+literal_kinds = [
+  "bool",
+  "escape",
+  "float",
+  "int",
+  "none",
+  "numeric",
+  "raw_text",
+  "string",
+]
+atomic_literal_kinds = ["raw_text", "string"]
+
+[formatting]
+significant_indentation = false
+boundary_chars = []
+intraline_ignored_tokens = []
+
+[imports]
+source = "quoted"
+
+[comments]
+line_prefixes = ["//"]
+outer_doc_line_prefixes = ["///"]
+block_delimiters = [["/*", "*/"]]

@@ -125,3 +125,26 @@ fn python_suite_reindent_is_content_not_cosmetic_indentation() {
         "{edits:#?}"
     );
 }
+
+#[test]
+fn typst_cross_file_move_tracks_function_definition() {
+    let diff = run(
+        &[(
+            "a.typ",
+            "#let badge(text) = box(inset: 4pt, fill: aqua, text)\n#let title = [Doc]\n",
+        )],
+        &[
+            ("a.typ", "#let title = [Doc]\n"),
+            (
+                "b.typ",
+                "#let badge(text) = box(inset: 4pt, fill: aqua, text)\n",
+            ),
+        ],
+    );
+    let change = change(&diff, "badge");
+    assert!(
+        change.properties.relocated || change.properties.inherited_relocation,
+        "{change:#?}"
+    );
+    assert!(!change.properties.modified, "{change:#?}");
+}

@@ -34,7 +34,7 @@ The requirements describe intended behavior across all planned releases. See the
 | ID | Required behavior | Specification | Example checks |
 |---|---|---|---|
 | R01 | Compare complete, independently supplied file, directory, in-memory, Git and JJ inputs. No rename history is required. Report scope, exclusions and unavailable inputs. Distinguish absence, empty files, type, executable mode, link target and opaque bytes. | [Review](review.md) | F08, F12, P01–P02 |
-| R02 | Inspect a Rust file or tree down to core and full ranges, parent, owner hint, role, header, body, ordered layout, diagnostics and reconstruction. Preserve every byte exactly once, even on invalid input. | [Review](review.md) | F04, F12, P03 |
+| R02 | Inspect a supported source file or tree down to core and full ranges, parent, owner hint, role, header, body, ordered layout, diagnostics and reconstruction. Preserve every byte exactly once, even on invalid input. | [Review](review.md) | F04, F12, P03 |
 | R03 | Match globally, including partial splits, existing destinations, renamed owners and independently moving members. Expose alternatives, missing evidence, constraints, search limits and abstentions. | [Review](review.md) | F05–F06, F15 |
 | R04 | Report move, rename, changed parent or owner, reorder and content edits independently. Count inherited movement separately. Explain splits, consolidation and retained originals with copies. | [Review](review.md) | F01, F03, F08 |
 | R05 | Make every local edit available, including docs, attributes, ordinary comments, assertions, wrappers, imports, indentation, separators, residual code and entry metadata. Prove reconstruction and disjoint coverage on each side. | [Review](review.md) | F02, F17 |
@@ -47,7 +47,7 @@ The requirements describe intended behavior across all planned releases. See the
 | R12 | Move one function or method, reverse only location, or restore selected docs, comments, attributes and assertions at current anchors. Preserve intervening valid edits. | [Editing](editing.md) | F02, F10, F17 |
 | R13 | Inspect stored JJ changes without moving or snapshotting a workspace. Recover original operations, identify unresolved provenance, preserve conflict terms and reconcile clean and manual work. | [JJ](jujutsu.md) | J01–J04, J07–J08 |
 | R14 | Export a checked resolution and support native resolution only for proven transaction capabilities. Verify every rewritten change of a linear stack and stop safely at a conflict. | [JJ](jujutsu.md) | J05–J07 |
-| R15 | Apply consistent comparison and source accounting across languages. Preserve Python decorators, indentation and protected text. Unknown languages retain exact source. | [Review](review.md) | L01, F12 |
+| R15 | Apply consistent comparison and source accounting across languages (Rust, JavaScript/JSX, TypeScript/TSX, Python and Typst). Preserve wrappers such as decorators, exports and `#` code prefixes, indentation and protected text. Unknown languages retain exact source. | [Review](review.md) | L01, F12 |
 | R16 | Keep results deterministic and local. Bound expensive matching, report degradation and prevent unsafe writes, lost payloads and hidden input mutation. | [Guarantees](#shared-guarantees) | F05, F12–F13, J06 |
 | R17 | Preview transport, moves, selective recovery and stored JJ conflicts directly from the terminal. Support explicit placement and content decisions without hand-editing artifacts. | [CLI](cli.md) | P09–P12, J08 |
 
