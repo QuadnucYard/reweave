@@ -2,8 +2,8 @@
 
 Reweave follows declarations across files so you can review a refactor
 and the edits inside each moved item together. It supports Rust,
-JavaScript/JSX and TypeScript/TSX out of the box. The current CLI
-provides read-only `inspect` and two-tree `diff`. The
+JavaScript/JSX, TypeScript/TSX and Python out of the box. The current
+CLI provides read-only `inspect` and two-tree `diff`. The
 [design](docs/design/README.md) also describes planned editing, transport
 and conflict recovery workflows.
 
@@ -65,6 +65,7 @@ Reweave ships declarative Tree-sitter profiles under
 | JavaScript / JSX | `.js`, `.mjs`, `.cjs`, `.jsx` | Functions, generators, top-level arrow/function expressions, classes, methods, fields, top-level bindings, imports and re-exports; `export` wrappers and JSDoc comments stay attached. |
 | TypeScript | `.ts`, `.mts`, `.cts` | Same JS declarations plus interfaces, type aliases, enums, namespaces, abstract classes, signatures and `declare` wrappers; accessibility and override modifiers do not break matching. |
 | TSX | `.tsx` | TypeScript profile with the TSX grammar for JSX syntax in TypeScript files. |
+| Python | `.py`, `.pyi` | Functions, methods, classes, class fields, top-level bindings, `type` aliases and `import`/`from` groups; decorators stay attached and `#` comment groups participate in `--comment-loss`. |
 
 Files with other extensions, binary files and inputs above 16 MiB retain
 their exact bytes without declaration extraction. Matching stays within
@@ -84,7 +85,8 @@ Matching is heuristic. `--explain-matches` shows evidence and competitors.
 `--strict` drops tentative pairs. Coverage checks account for the bytes on
 both sides. They cannot establish a declaration's identity. Multiline
 strings and raw blocks keep leading indentation as content rather than
-cosmetic whitespace.
+cosmetic whitespace, and indentation-sensitive languages like Python
+keep suite indentation as content edits too.
 
 `--format json` writes an unfiltered comparison with source references.
 `--self-contained` embeds text and binary payloads. `--pretty` indents the

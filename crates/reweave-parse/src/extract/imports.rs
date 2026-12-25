@@ -15,6 +15,7 @@ fn import_source(bytes: &[u8], core: ByteRange, kind: ImportSourceKind) -> Optio
         ImportSourceKind::None => None,
         ImportSourceKind::RustUse => rust_import_source(text),
         ImportSourceKind::Quoted => quoted_source(text),
+        ImportSourceKind::PythonModule => python_import_source(text),
     }
 }
 
@@ -54,6 +55,35 @@ fn rust_import_source(text: &[u8]) -> Option<Box<str>> {
             .into_owned()
             .into_boxed_str()
     })
+}
+
+/// Extracts the top-level module from Python `import` and `from ... import`
+/// statements, preserving leading dots on relative imports.
+fn python_import_source(text: &[u8]) -> Option<Box<str>> {
+    let trimmed = text.trim_ascii_start();
+    let rest = if let Some(after_from) = strip_keyword(trimmed, b"from") {
+        after_from
+    } else {
+        strip_keyword(trimmed, b"import")?
+    };
+    let rest = rest.trim_ascii_start();
+    let dots = rest.iter().take_while(|byte| **byte == b'.').count();
+    let ident_end = rest[dots..]
+        .iter()
+        .position(|byte| !byte.is_ascii_alphanumeric() && *byte != b'_')
+        .map_or(rest.len(), |offset| dots + offset);
+    (ident_end > 0).then(|| {
+        String::from_utf8_lossy(&rest[..ident_end])
+            .into_owned()
+            .into_boxed_str()
+    })
+}
+
+fn strip_keyword<'a>(text: &'a [u8], keyword: &[u8]) -> Option<&'a [u8]> {
+    let rest = text.strip_prefix(keyword)?;
+    rest.first()
+        .is_some_and(|byte| byte.is_ascii_whitespace() || *byte == b'.')
+        .then_some(rest)
 }
 
 fn quoted_source(text: &[u8]) -> Option<Box<str>> {

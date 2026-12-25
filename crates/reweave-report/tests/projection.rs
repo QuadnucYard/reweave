@@ -8,6 +8,8 @@ mod comments;
 mod entities;
 #[path = "projection/files.rs"]
 mod files;
+#[path = "projection/formatting_languages.rs"]
+mod formatting_languages;
 #[path = "projection/hunks.rs"]
 mod hunks;
 

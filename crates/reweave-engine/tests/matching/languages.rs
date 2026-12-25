@@ -67,3 +67,61 @@ fn matching_separates_javascript_and_typescript_profiles() {
         "{different_profile:#?}"
     );
 }
+
+#[test]
+fn python_decorator_and_multiline_string_preserve_identity_and_content() {
+    let diff = run(
+        &[(
+            "src/old.py",
+            "def render(name: str) -> str:\n    body = \"\"\"\n    line one\n    line two\n    \"\"\"\n    return name + body\n",
+        )],
+        &[(
+            "src/new.py",
+            "@lru_cache\ndef render(name: str) -> str:\n    body = \"\"\"\n        line one\n    line two\n    \"\"\"\n    return name + body\n",
+        )],
+    );
+    let entry = match_for(&diff, "render");
+    let change = change(&diff, "render");
+    assert!(
+        change.properties.relocated || change.properties.inherited_relocation,
+        "{change:#?}"
+    );
+    let edits: Vec<&SourceEdit> = diff
+        .comparisons
+        .iter()
+        .filter(|comparison| comparison.owner == ComparisonOwner::Match(entry.id))
+        .flat_map(|comparison| &comparison.edits)
+        .collect();
+    assert!(
+        !edits
+            .iter()
+            .any(|edit| matches!(edit, SourceEdit::Indentation { .. })),
+        "{edits:#?}"
+    );
+}
+
+#[test]
+fn python_suite_reindent_is_content_not_cosmetic_indentation() {
+    let before = "def check(flag, items):\n    for item in items:\n        if flag:\n            return item\n    return None\n";
+    let after = "def check(flag, items):\n    for item in items:\n        if flag:\n            pass\n        return item\n    return None\n";
+    let diff = run(&[("src/check.py", before)], &[("src/check.py", after)]);
+    let entry = match_for(&diff, "check");
+    let edits: Vec<&SourceEdit> = diff
+        .comparisons
+        .iter()
+        .filter(|comparison| comparison.owner == ComparisonOwner::Match(entry.id))
+        .flat_map(|comparison| &comparison.edits)
+        .collect();
+    assert!(
+        !edits
+            .iter()
+            .any(|edit| matches!(edit, SourceEdit::Indentation { .. })),
+        "{edits:#?}"
+    );
+    assert!(
+        edits
+            .iter()
+            .any(|edit| matches!(edit, SourceEdit::Delete { .. } | SourceEdit::Insert { .. })),
+        "{edits:#?}"
+    );
+}

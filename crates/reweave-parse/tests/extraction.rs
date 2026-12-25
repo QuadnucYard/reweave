@@ -2,6 +2,8 @@
 
 #[path = "extraction/javascript.rs"]
 mod javascript;
+#[path = "extraction/python.rs"]
+mod python;
 #[path = "extraction/rust.rs"]
 mod rust;
 #[path = "extraction/typescript.rs"]
@@ -54,13 +56,16 @@ fn invalid_syntax_still_reconstructs_exactly() {
 #[test]
 fn unsupported_language_is_opaque_but_lossless() {
     let file = SourceFile::new(
-        RepoPath::new("script.py").unwrap(),
-        b"def f():\n    return 1\n".to_vec(),
+        RepoPath::new("script.lua").unwrap(),
+        b"function f()\n    return 1\nend\n".to_vec(),
     );
     let forest = extract(vec![file], &ProfileSet::builtin().unwrap());
     assert_eq!(forest.entity_count(), 1);
     assert!(forest.comment_syntax(FileId(0)).is_none());
-    assert_eq!(forest.reconstruct(FileId(0)), b"def f():\n    return 1\n");
+    assert_eq!(
+        forest.reconstruct(FileId(0)),
+        b"function f()\n    return 1\nend\n"
+    );
 }
 
 #[test]

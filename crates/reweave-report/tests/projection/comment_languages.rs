@@ -39,3 +39,23 @@ fn typescript_triple_slash_directives_are_ordinary_comments() {
     assert!(!text.contains("  doc  "), "{text}");
     assert!(text.contains("  comment"), "{text}");
 }
+
+#[test]
+fn python_hash_comment_groups_are_compared() {
+    let before = "# First line.\n# Second line.\ndef sample():\n    return 1\n";
+    let after = "# First line.\ndef sample():\n    return 1\n";
+    let text = comment_diff(&[("src/a.py", before)], &[("src/a.py", after)]);
+    assert!(text.contains("comment diff: -1 +1"), "{text}");
+    assert!(text.contains("| # First line."), "{text}");
+    assert!(text.contains("| # Second line."), "{text}");
+}
+
+#[test]
+fn comments_do_not_match_across_different_languages() {
+    let text = comment_diff(
+        &[("src/a.py", "# Shared note.\ndef f():\n    return 1\n")],
+        &[("src/b.rs", "// Shared note.\nfn f() -> u32 { 1 }\n")],
+    );
+    assert!(text.contains("comment diff: -1 +1"), "{text}");
+    assert!(!text.contains("changed comment attachment"), "{text}");
+}

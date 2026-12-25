@@ -1,0 +1,50 @@
+schema_version = 1
+language = "python"
+grammar = "tree-sitter-python 0.25"
+extensions = ["py", "pyi"]
+
+[entities]
+query = "entities.scm"
+
+[extent]
+preceding_attachments = []
+wrapper_rules = [
+  { kind = "decorated_definition", field = "definition" },
+]
+preceding_doc_comments = false
+trailing_same_line_comment = true
+
+[roles]
+parent_local = ["member", "import"]
+
+[matching]
+ignored_node_kinds = []
+
+[tokens]
+comment_kinds = ["comment"]
+identifier_kinds = ["identifier"]
+literal_kinds = [
+  "escape_interpolation",
+  "escape_sequence",
+  "false",
+  "float",
+  "integer",
+  "none",
+  "string",
+  "string_content",
+  "string_end",
+  "string_start",
+  "true",
+]
+atomic_literal_kinds = ["string_content"]
+
+[formatting]
+significant_indentation = true
+boundary_chars = []
+intraline_ignored_tokens = []
+
+[imports]
+source = "python_module"
+
+[comments]
+line_prefixes = ["#"]

@@ -162,6 +162,8 @@ pub enum ImportSourceKind {
     RustUse,
     /// First quoted string literal (single or double quotes).
     Quoted,
+    /// Top-level module name after `import` or `from` (keeping leading dots).
+    PythonModule,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -545,6 +547,12 @@ impl ProfileSet {
             &tree_sitter_typescript::LANGUAGE_TSX.into(),
             "tree-sitter-typescript 0.23",
         )?)?;
+        set.add(LanguageProfile::from_parts(
+            include_str!("../languages/python/language.toml"),
+            include_str!("../languages/python/entities.scm"),
+            &tree_sitter_python::LANGUAGE.into(),
+            "tree-sitter-python 0.25",
+        )?)?;
         Ok(set)
     }
 
@@ -599,6 +607,8 @@ mod tests {
             ("src/app.mts", "typescript"),
             ("src/app.cts", "typescript"),
             ("src/app.tsx", "tsx"),
+            ("src/app.py", "python"),
+            ("src/app.pyi", "python"),
         ] {
             let profile = set
                 .profile_for_path(&RepoPath::new(path).unwrap())
