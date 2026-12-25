@@ -198,3 +198,11 @@ fn variant_fields_trait_signatures_and_tuple_structs_have_distinct_extents() {
         b"struct Code(u32);"
     );
 }
+
+#[test]
+fn empty_block_comment_does_not_attach_as_doc_comment() {
+    let source = "/**/\nfn sample() {}\n";
+    let forest = forest_for(source);
+    let sample = named(&forest, "sample");
+    assert_eq!(forest.entity_source(sample), b"fn sample() {}");
+}

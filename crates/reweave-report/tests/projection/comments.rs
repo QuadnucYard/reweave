@@ -215,3 +215,16 @@ fn f17_same_text_can_change_owner_without_content_loss() {
         "{text}"
     );
 }
+
+#[test]
+fn empty_doc_style_block_comment_is_ignored() {
+    let diff = run(&[("a.rs", "/**/\nfn f() {}\n")], &[("a.rs", "fn f() {}\n")]);
+    let text = terminal(
+        &diff,
+        &TerminalOptions {
+            comment_loss: true,
+            ..Default::default()
+        },
+    );
+    assert!(text.contains("comment diff: none"), "{text}");
+}

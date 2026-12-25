@@ -54,8 +54,11 @@ impl CommentSyntax {
         let trimmed = bytes.trim_ascii_start();
         self.outer_doc_line_prefixes
             .iter()
-            .chain(self.outer_doc_block_prefixes.iter())
             .any(|prefix| matches_doc_prefix(trimmed, prefix.as_bytes()))
+            || self
+                .outer_doc_block_prefixes
+                .iter()
+                .any(|prefix| self.matches_doc_block_prefix(trimmed, prefix.as_bytes()))
     }
 
     /// Whether raw comment bytes begin with a configured inner doc prefix.
@@ -63,8 +66,11 @@ impl CommentSyntax {
         let trimmed = bytes.trim_ascii_start();
         self.inner_doc_line_prefixes
             .iter()
-            .chain(self.inner_doc_block_prefixes.iter())
             .any(|prefix| matches_doc_prefix(trimmed, prefix.as_bytes()))
+            || self
+                .inner_doc_block_prefixes
+                .iter()
+                .any(|prefix| self.matches_doc_block_prefix(trimmed, prefix.as_bytes()))
     }
 
     /// Whether raw comment bytes are an outer or inner doc line comment.
@@ -110,7 +116,7 @@ impl CommentSyntax {
             .iter()
             .chain(self.inner_doc_block_prefixes.iter())
         {
-            if matches_doc_prefix(text.as_bytes(), prefix.as_bytes()) {
+            if self.matches_doc_block_prefix(text.as_bytes(), prefix.as_bytes()) {
                 let inner = &text[prefix.len()..];
                 return self.strip_block_suffix(inner).trim();
             }
@@ -121,6 +127,21 @@ impl CommentSyntax {
             }
         }
         text.trim()
+    }
+
+    fn matches_doc_block_prefix(&self, text: &[u8], prefix: &[u8]) -> bool {
+        if !matches_doc_prefix(text, prefix) {
+            return false;
+        }
+        for (open, close) in &self.block_delimiters {
+            if text.starts_with(open.as_bytes())
+                && text.ends_with(close.as_bytes())
+                && text.len() < prefix.len() + close.len()
+            {
+                return false;
+            }
+        }
+        true
     }
 
     fn strip_block_suffix<'a>(&self, text: &'a str) -> &'a str {
