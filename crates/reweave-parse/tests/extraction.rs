@@ -4,6 +4,8 @@
 mod javascript;
 #[path = "extraction/rust.rs"]
 mod rust;
+#[path = "extraction/typescript.rs"]
+mod typescript;
 
 use std::collections::BTreeSet;
 

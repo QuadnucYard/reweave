@@ -30,3 +30,12 @@ fn javascript_html_comment_strips_delimiters() {
     let text = comment_diff(&[("src/index.js", before)], &[("src/index.js", after)]);
     assert!(text.contains("comment diff: none"), "{text}");
 }
+
+#[test]
+fn typescript_triple_slash_directives_are_ordinary_comments() {
+    let before = "/// <reference types=\"node\" />\n\n/// <reference path=\"./env.d.ts\" />\nexport const value = 1;\n";
+    let text = comment_diff(&[("src/env.ts", before)], &[]);
+    assert!(text.contains("comment diff: -2 +0"), "{text}");
+    assert!(!text.contains("  doc  "), "{text}");
+    assert!(text.contains("  comment"), "{text}");
+}

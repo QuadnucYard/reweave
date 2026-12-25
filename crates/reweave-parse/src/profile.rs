@@ -533,6 +533,18 @@ impl ProfileSet {
             &tree_sitter_javascript::LANGUAGE.into(),
             "tree-sitter-javascript 0.25",
         )?)?;
+        set.add(LanguageProfile::from_parts(
+            include_str!("../languages/typescript/language.toml"),
+            include_str!("../languages/typescript/entities.scm"),
+            &tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
+            "tree-sitter-typescript 0.23",
+        )?)?;
+        set.add(LanguageProfile::from_parts(
+            include_str!("../languages/tsx/language.toml"),
+            include_str!("../languages/tsx/entities.scm"),
+            &tree_sitter_typescript::LANGUAGE_TSX.into(),
+            "tree-sitter-typescript 0.23",
+        )?)?;
         Ok(set)
     }
 
@@ -583,6 +595,10 @@ mod tests {
             ("src/app.mjs", "javascript"),
             ("src/app.cjs", "javascript"),
             ("src/app.jsx", "javascript"),
+            ("src/app.ts", "typescript"),
+            ("src/app.mts", "typescript"),
+            ("src/app.cts", "typescript"),
+            ("src/app.tsx", "tsx"),
         ] {
             let profile = set
                 .profile_for_path(&RepoPath::new(path).unwrap())

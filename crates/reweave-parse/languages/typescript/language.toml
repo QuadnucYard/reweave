@@ -1,0 +1,59 @@
+schema_version = 1
+language = "typescript"
+grammar = "tree-sitter-typescript 0.23"
+extensions = ["ts", "mts", "cts"]
+
+[entities]
+query = "entities.scm"
+
+[extent]
+preceding_attachments = ["decorator"]
+wrapper_rules = [
+  { kind = "export_statement", field = "declaration", absent_fields = ["source"] },
+  { kind = "ambient_declaration", single_named_child = true },
+]
+preceding_doc_comments = true
+trailing_same_line_comment = true
+
+[roles]
+parent_local = ["member", "import"]
+relocatable_members = ["public_field_definition", "property_signature"]
+
+[matching]
+ignored_node_kinds = ["accessibility_modifier", "override_modifier"]
+
+[tokens]
+comment_kinds = ["comment", "html_comment"]
+identifier_kinds = [
+  "identifier",
+  "private_property_identifier",
+  "property_identifier",
+  "shorthand_property_identifier",
+  "shorthand_property_identifier_pattern",
+  "statement_identifier",
+  "type_identifier",
+]
+literal_kinds = [
+  "escape_sequence",
+  "false",
+  "null",
+  "number",
+  "regex_pattern",
+  "string",
+  "string_fragment",
+  "true",
+]
+atomic_literal_kinds = ["string_fragment"]
+
+[formatting]
+significant_indentation = false
+boundary_chars = ["{", "}", ","]
+intraline_ignored_tokens = ["{", "}"]
+
+[imports]
+source = "quoted"
+
+[comments]
+line_prefixes = ["//"]
+outer_doc_block_prefixes = ["/**"]
+block_delimiters = [["/*", "*/"], ["<!--", "-->"]]

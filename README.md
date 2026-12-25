@@ -1,10 +1,11 @@
 # Reweave
 
 Reweave follows declarations across files so you can review a refactor
-and the edits inside each moved item together. It supports Rust and
-JavaScript/JSX out of the box. The current CLI provides read-only
-`inspect` and two-tree `diff`. The [design](docs/design/README.md) also
-describes planned editing, transport and conflict recovery workflows.
+and the edits inside each moved item together. It supports Rust,
+JavaScript/JSX and TypeScript/TSX out of the box. The current CLI
+provides read-only `inspect` and two-tree `diff`. The
+[design](docs/design/README.md) also describes planned editing, transport
+and conflict recovery workflows.
 
 ## Try a review
 
@@ -62,10 +63,13 @@ Reweave ships declarative Tree-sitter profiles under
 | --- | --- | --- |
 | Rust | `.rs` | Functions, methods, structs, enums, unions, traits, type aliases, impls, modules, fields, variants, bindings, macros and `use` groups; outer docs and attributes stay attached. |
 | JavaScript / JSX | `.js`, `.mjs`, `.cjs`, `.jsx` | Functions, generators, top-level arrow/function expressions, classes, methods, fields, top-level bindings, imports and re-exports; `export` wrappers and JSDoc comments stay attached. |
+| TypeScript | `.ts`, `.mts`, `.cts` | Same JS declarations plus interfaces, type aliases, enums, namespaces, abstract classes, signatures and `declare` wrappers; accessibility and override modifiers do not break matching. |
+| TSX | `.tsx` | TypeScript profile with the TSX grammar for JSX syntax in TypeScript files. |
 
 Files with other extensions, binary files and inputs above 16 MiB retain
 their exact bytes without declaration extraction. Matching stays within
-the same language profile (for example, `.js` ↔ `.mjs` match).
+the same language profile (for example, `.js` ↔ `.mjs` match, while
+`.js` ↔ `.ts` stay separate).
 
 ## Read the results
 

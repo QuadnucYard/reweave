@@ -40,3 +40,30 @@ fn matching_shares_javascript_profile_extensions() {
         "{moved:#?}"
     );
 }
+
+#[test]
+fn typescript_accessibility_change_preserves_identity() {
+    let ts = run(
+        &[(
+            "src/client.ts",
+            "class Client {\n  private fetchData(id: string): string {\n    return id.trim();\n  }\n}\n",
+        )],
+        &[(
+            "src/client.ts",
+            "class Client {\n  public fetchData(id: string): string {\n    return id.trim();\n  }\n}\n",
+        )],
+    );
+    let entry = match_for(&ts, "fetchData");
+    assert_eq!(entry.state, MatchState::Strong);
+}
+
+#[test]
+fn matching_separates_javascript_and_typescript_profiles() {
+    let body =
+        "export function compute(value) {\n  const next = value * 2;\n  return next + 1;\n}\n";
+    let different_profile = run(&[("src/a.js", body)], &[("src/a.ts", body)]);
+    assert!(
+        different_profile.matches.is_empty(),
+        "{different_profile:#?}"
+    );
+}
