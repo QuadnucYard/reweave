@@ -17,6 +17,10 @@ pub struct JsonOptions<'a> {
     pub new: &'a Snapshot,
     /// Validated grammar and profile identifier.
     pub profile: &'a str,
+    /// Bundled language names available during extraction.
+    pub languages: &'a [&'a str],
+    /// Bundled grammar releases available during extraction.
+    pub grammars: &'a [&'a str],
     /// Whether tentative pairs were excluded.
     pub strict: bool,
     /// Embed every source payload.
@@ -60,10 +64,10 @@ impl Serialize for Projection<'_> {
                 old: opts.old.label(),
                 new: opts.new.label(),
                 profile: opts.profile,
-                languages: ["rust"],
-                grammars: [opts.profile],
+                languages: opts.languages,
+                grammars: opts.grammars,
                 strict: opts.strict,
-                policy: "rust-review-v1",
+                policy: "review-v1",
                 margin_method: "local endpoints",
             },
         )?;
@@ -109,8 +113,8 @@ struct Metadata<'a> {
     version: &'static str,
     old: &'a str,
     new: &'a str,
-    languages: [&'a str; 1],
-    grammars: [&'a str; 1],
+    languages: &'a [&'a str],
+    grammars: &'a [&'a str],
     profile: &'a str,
     strict: bool,
     policy: &'static str,

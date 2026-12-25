@@ -10,6 +10,7 @@ use super::*;
 
 #[derive(Debug)]
 struct CommentRecord {
+    language: Box<str>,
     file: String,
     line: usize,
     context: Option<String>,
@@ -67,13 +68,16 @@ pub(super) fn write_comment_losses(
     let mut by_key = BTreeMap::new();
     for (i, c) in new.iter().enumerate().rev() {
         if !used[i] {
-            by_key.entry(&c.key).or_insert_with(Vec::new).push(i);
+            by_key
+                .entry((&c.language, &c.key))
+                .or_insert_with(Vec::new)
+                .push(i);
         }
     }
     let mut removed = Vec::new();
     let mut changed = Vec::new();
     for c in unmatched {
-        if let Some(i) = by_key.get_mut(&c.key).and_then(Vec::pop) {
+        if let Some(i) = by_key.get_mut(&(&c.language, &c.key)).and_then(Vec::pop) {
             used[i] = true;
             if options.visible(Some(&c.file), Some(&new[i].file)) {
                 changed.push((c, &new[i]));

@@ -8,7 +8,7 @@ use super::Edge;
 use crate::features::Feature;
 
 fn compatible(a: &Feature, b: &Feature, relaxed_parent: bool) -> bool {
-    if a.category != b.category || a.role != b.role || a.extension != b.extension {
+    if a.category != b.category || a.role != b.role || a.dialect != b.dialect {
         return false;
     }
     a.syntax == b.syntax && (relaxed_parent || a.role != MatchRole::ParentLocal)

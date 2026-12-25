@@ -13,6 +13,42 @@ trailing_same_line_comment = true
 
 [roles]
 parent_local = ["member", "import"]
+associated_items = [
+  { kinds = ["type_item", "associated_type", "const_item"], parent = "declaration_list", containers = ["impl_item", "trait_item"] },
+]
+relocatable_members = ["field_declaration"]
 
 [matching]
 ignored_node_kinds = ["visibility_modifier"]
+
+[tokens]
+comment_kinds = ["line_comment", "block_comment"]
+identifier_kinds = ["identifier", "type_identifier", "field_identifier"]
+literal_kinds = [
+  "boolean_literal",
+  "char_literal",
+  "escape_sequence",
+  "float_literal",
+  "integer_literal",
+  "raw_string_literal",
+  "string_content",
+  "string_literal",
+]
+atomic_literal_kinds = ["string_content"]
+macro_kinds = ["macro_definition", "macro_invocation"]
+
+[formatting]
+significant_indentation = false
+boundary_chars = ["{", "}", ","]
+intraline_ignored_tokens = ["{", "}"]
+
+[imports]
+source = "rust_use"
+
+[comments]
+line_prefixes = ["//"]
+outer_doc_line_prefixes = ["///"]
+inner_doc_line_prefixes = ["//!"]
+outer_doc_block_prefixes = ["/**"]
+inner_doc_block_prefixes = ["/*!"]
+block_delimiters = [["/*", "*/"]]

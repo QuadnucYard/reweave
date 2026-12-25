@@ -67,7 +67,7 @@ pub fn inspect_json(
         .collect();
     serde_json::to_string_pretty(&json!({
         "schema_version": 1,"kind":"inspect","tool":concat!("reweave ",env!("CARGO_PKG_VERSION")),
-        "digest":snapshot.digest(),"input":snapshot.label(),"scope":snapshot.scope(),"profile":profile,"policy":"rust-review-v1",
+        "digest":snapshot.digest(),"input":snapshot.label(),"scope":snapshot.scope(),"profile":profile,"policy":"review-v1",
         "files": files,
         "diagnostics": forest.diagnostics(),
         "verification": {

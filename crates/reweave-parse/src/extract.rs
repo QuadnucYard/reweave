@@ -11,7 +11,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use layout::assemble_file;
 use query::{ParsedFile, parse_file};
 use reweave_model::{
-    EntityId, FileId, SourceFile,
+    EntityId, FileId, FileSyntax, SourceFile,
     forest::{Diagnostic, Severity, SourceForest, file_root},
 };
 
@@ -180,6 +180,7 @@ fn extract_with_cache(
     let mut entities = Vec::new();
     let mut roots = Vec::with_capacity(files.len());
     let mut token_streams = Vec::with_capacity(files.len());
+    let mut comment_syntax: Vec<Option<FileSyntax>> = Vec::with_capacity(files.len());
     let mut diagnostics = Vec::new();
 
     for (index, (file, plan)) in files.iter().zip(plans.iter()).enumerate() {
@@ -191,10 +192,12 @@ fn extract_with_cache(
             FilePlan::Skip => {
                 entities.push(file_root(file_id, file.len()));
                 token_streams.push(Vec::new());
+                comment_syntax.push(None);
             }
             FilePlan::Opaque(message) => {
                 entities.push(file_root(file_id, file.len()));
                 token_streams.push(Vec::new());
+                comment_syntax.push(None);
                 if let Some(message) = message {
                     diagnostics.push(Diagnostic {
                         severity: Severity::Info,
@@ -205,7 +208,7 @@ fn extract_with_cache(
                     });
                 }
             }
-            FilePlan::Parsed { key, .. } => {
+            FilePlan::Parsed { profile, key } => {
                 let parsed = cache
                     .entries
                     .get(key)
@@ -218,9 +221,11 @@ fn extract_with_cache(
                     &mut token_streams,
                     &mut diagnostics,
                 );
+                comment_syntax.push(Some(profile.file_syntax.clone()));
             }
         }
     }
 
     SourceForest::new(files, roots, entities, token_streams, diagnostics)
+        .with_file_syntax(comment_syntax)
 }

@@ -285,6 +285,12 @@ fn compare_region(
         .map(|range| SourceSpan::new(new_file, range))
         .into_iter()
         .collect();
+    let significant_indentation = old
+        .file_syntax(old_file)
+        .is_some_and(|syntax| syntax.significant_indentation)
+        || new
+            .file_syntax(new_file)
+            .is_some_and(|syntax| syntax.significant_indentation);
     let (edits, changed) = match (old_range, new_range) {
         (Some(old_range), Some(new_range)) => diff_spans(
             Side::Old,
@@ -297,6 +303,7 @@ fn compare_region(
             new_range,
             new.source(new_file, new_range),
             new.tokens(new_file),
+            significant_indentation,
         ),
         (Some(old_range), None) => (
             vec![SourceEdit::Delete {

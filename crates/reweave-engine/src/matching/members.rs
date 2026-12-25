@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use reweave_model::{EntityCategory, EntityId, MatchEvidence, MatchRole, SourceForest};
-use reweave_parse::profile::allows_relocation;
 
 use super::{Edge, scoring::score_pair};
 use crate::features::{Feature, FeatureSet};
@@ -186,14 +185,15 @@ pub(super) fn relocate_members(
     let mut old_counts = BTreeMap::new();
     for feature in old_features
         .iter()
-        .filter(|f| allows_relocation(&f.syntax) && !used_old.contains(&f.entity))
+        .filter(|f| f.relocatable && !used_old.contains(&f.entity))
     {
         *old_counts.entry(feature.name_hash).or_insert(0) += 1;
     }
     let mut new_members: HashMap<u64, Vec<&Feature>> = HashMap::new();
-    for feature in new_features.iter().filter(|feature| {
-        allows_relocation(&feature.syntax) && feature.role == MatchRole::ParentLocal
-    }) {
+    for feature in new_features
+        .iter()
+        .filter(|feature| feature.relocatable && feature.role == MatchRole::ParentLocal)
+    {
         if used_new.contains(&feature.entity) {
             continue;
         }
@@ -202,9 +202,10 @@ pub(super) fn relocate_members(
         }
     }
 
-    for old_feature in old_features.iter().filter(|feature| {
-        allows_relocation(&feature.syntax) && feature.role == MatchRole::ParentLocal
-    }) {
+    for old_feature in old_features
+        .iter()
+        .filter(|feature| feature.relocatable && feature.role == MatchRole::ParentLocal)
+    {
         if used_old.contains(&old_feature.entity) {
             continue;
         }

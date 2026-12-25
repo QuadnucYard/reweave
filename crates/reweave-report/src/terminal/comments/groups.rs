@@ -1,4 +1,6 @@
-//! Collect complete line and block comments with owner and attachment information.
+//! Collect complete line and block comments using each file's language rules.
+
+use reweave_model::CommentSyntax;
 
 use super::*;
 
@@ -10,6 +12,9 @@ pub(super) fn collect_comments(
     let mut comments = Vec::new();
     for (index, source) in forest.files().iter().enumerate() {
         let file = FileId(index as u32);
+        let Some(syntax) = forest.comment_syntax(file) else {
+            continue;
+        };
         let bytes = &source.bytes;
         let starts = file_line_starts(forest, file);
         let mut groups: Vec<(EntityId, ByteRange)> = Vec::new();
@@ -22,7 +27,7 @@ pub(super) fn collect_comments(
             let owner = owner_of(forest, file, range);
             if let Some((previous_owner, previous)) = groups.last_mut()
                 && *previous_owner == owner
-                && comments_merge(bytes, *previous, range)
+                && comments_merge(bytes, *previous, range, syntax)
             {
                 previous.end = range.end;
             } else {
@@ -30,7 +35,7 @@ pub(super) fn collect_comments(
             }
         }
         for (owner, range) in groups {
-            let (text, key, doc) = comment_parts(&bytes[range.as_usize()]);
+            let (text, key, doc) = comment_parts(&bytes[range.as_usize()], syntax);
             if key.is_empty() {
                 continue;
             }
@@ -41,7 +46,7 @@ pub(super) fn collect_comments(
                 .as_deref()
                 .or(item.owner.as_deref())
                 .unwrap_or(&item.syntax_kind);
-            let attachment = if text.starts_with("//!") || text.starts_with("/*!") {
+            let attachment = if syntax.is_inner_doc(text.as_bytes()) {
                 Attachment::Inner
             } else if range.end <= item.extent.core.start {
                 Attachment::Outer
@@ -51,6 +56,7 @@ pub(super) fn collect_comments(
                 Attachment::Body
             };
             comments.push(CommentRecord {
+                language: syntax.language.clone(),
                 file: source.path.to_string(),
                 line: line_number(&starts, range.start) as usize,
                 context: attached.then(|| format!("{} {label}", item.category.as_str())),
@@ -92,10 +98,15 @@ fn owner_of(forest: &SourceForest, file: FileId, range: ByteRange) -> EntityId {
     }
 }
 
-fn comments_merge(bytes: &[u8], previous: ByteRange, current: ByteRange) -> bool {
+fn comments_merge(
+    bytes: &[u8],
+    previous: ByteRange,
+    current: ByteRange,
+    syntax: &CommentSyntax,
+) -> bool {
     let previous_text = &bytes[previous.as_usize()];
     let current_text = &bytes[current.as_usize()];
-    if !previous_text.starts_with(b"//") || !current_text.starts_with(b"//") {
+    if !syntax.is_line_comment(previous_text) || !syntax.is_line_comment(current_text) {
         return false;
     }
     if !standalone_line_comment(bytes, previous) || !standalone_line_comment(bytes, current) {
@@ -107,8 +118,8 @@ fn comments_merge(bytes: &[u8], previous: ByteRange, current: ByteRange) -> bool
     }
     let line_gap =
         gap.iter().filter(|&&b| b == b'\n').count() + usize::from(previous_text.ends_with(b"\n"));
-    let previous_doc = is_doc_comment(previous_text);
-    let current_doc = is_doc_comment(current_text);
+    let previous_doc = syntax.is_doc_line(previous_text);
+    let current_doc = syntax.is_doc_line(current_text);
     if previous_doc && current_doc {
         return line_gap >= 1;
     }
@@ -125,12 +136,7 @@ fn standalone_line_comment(bytes: &[u8], range: ByteRange) -> bool {
         .all(u8::is_ascii_whitespace)
 }
 
-fn is_doc_comment(text: &[u8]) -> bool {
-    let text = text.trim_ascii_start();
-    text.starts_with(b"///") || text.starts_with(b"//!")
-}
-
-fn comment_parts(bytes: &[u8]) -> (String, String, bool) {
+fn comment_parts(bytes: &[u8], syntax: &CommentSyntax) -> (String, String, bool) {
     let text = String::from_utf8_lossy(bytes)
         .lines()
         .map(str::trim)
@@ -142,41 +148,21 @@ fn comment_parts(bytes: &[u8]) -> (String, String, bool) {
         .iter()
         .find(|line| !line.is_empty())
         .is_some_and(|line| {
-            line.starts_with("///")
-                || line.starts_with("//!")
-                || line.starts_with("/**")
-                || line.starts_with("/*!")
+            syntax.is_outer_doc(line.as_bytes()) || syntax.is_inner_doc(line.as_bytes())
         });
     let key = if lines
         .iter()
-        .all(|line| line.is_empty() || line.starts_with("//"))
+        .all(|line| line.is_empty() || syntax.is_line_comment(line.as_bytes()))
     {
         lines
             .iter()
-            .map(|line| strip_line_comment(line))
+            .map(|line| syntax.strip_line_comment(line))
             .collect::<Vec<_>>()
             .join("\n")
     } else {
-        strip_block_comment(&text).to_string()
+        syntax.strip_block_comment(&text).to_string()
     };
     (text, key.trim().to_string(), doc)
-}
-
-fn strip_line_comment(line: &str) -> &str {
-    line.strip_prefix("///")
-        .or_else(|| line.strip_prefix("//!"))
-        .or_else(|| line.strip_prefix("//"))
-        .unwrap_or(line)
-        .trim()
-}
-
-fn strip_block_comment(text: &str) -> &str {
-    let text = text
-        .strip_prefix("/**")
-        .or_else(|| text.strip_prefix("/*!"))
-        .or_else(|| text.strip_prefix("/*"))
-        .unwrap_or(text);
-    text.strip_suffix("*/").unwrap_or(text).trim()
 }
 
 fn entity_head(forest: &SourceForest, entity_id: EntityId) -> String {

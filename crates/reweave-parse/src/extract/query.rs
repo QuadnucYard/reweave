@@ -201,7 +201,7 @@ pub(super) fn parse_file(
         let full_start = line_indent_start(bytes, full_start);
         let full = ByteRange::new(full_start.min(core.start), full_end.max(core.end));
 
-        let role = if is_associated_item(node) {
+        let role = if is_associated_item(node, profile) {
             MatchRole::ParentLocal
         } else {
             profile.role_for(category)
@@ -238,7 +238,7 @@ pub(super) fn parse_file(
             .then(a.name.cmp(&b.name))
             .then(a.syntax_kind.cmp(&b.syntax_kind))
     });
-    let candidates = group_consecutive_imports(candidates, bytes);
+    let candidates = group_consecutive_imports(candidates, bytes, profile.import_source);
 
     let mut tokens = Vec::new();
     collect_tokens(root_node, bytes, profile, &mut tokens);

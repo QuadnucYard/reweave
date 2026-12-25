@@ -22,12 +22,20 @@ impl<'a> TokenSource for NormalizedLines<'a> {
     }
 }
 
-fn normalized_lines<'a>(bytes: &'a [u8], starts: &[u64], lines: u32) -> Vec<&'a [u8]> {
+fn alignment_lines<'a>(
+    bytes: &'a [u8],
+    starts: &[u64],
+    lines: u32,
+    significant_indentation: bool,
+) -> Vec<&'a [u8]> {
     (0..lines)
         .map(|line| {
             let start = starts[line as usize] as usize;
             let end = line_end(starts, bytes.len() as u64, line + 1) as usize;
             let text = &bytes[start..end];
+            if significant_indentation {
+                return text;
+            }
             let indent = text
                 .iter()
                 .position(|byte| !matches!(byte, b' ' | b'\t'))
@@ -89,6 +97,7 @@ pub(super) fn diff_spans(
     new_range: ByteRange,
     new_bytes: &[u8],
     new_tokens: &[Token],
+    significant_indentation: bool,
 ) -> (Vec<SourceEdit>, bool) {
     if old_bytes == new_bytes {
         return (
@@ -121,10 +130,10 @@ pub(super) fn diff_spans(
 
     let input = InternedInput::new(
         NormalizedLines {
-            lines: normalized_lines(old_bytes, &old_starts, old_lines),
+            lines: alignment_lines(old_bytes, &old_starts, old_lines, significant_indentation),
         },
         NormalizedLines {
-            lines: normalized_lines(new_bytes, &new_starts, new_lines),
+            lines: alignment_lines(new_bytes, &new_starts, new_lines, significant_indentation),
         },
     );
     let mut diff = Diff::compute(Algorithm::Histogram, &input);
@@ -144,6 +153,7 @@ pub(super) fn diff_spans(
                 hunk.before.start - old_line,
                 new_line,
                 hunk.after.start - new_line,
+                significant_indentation,
             );
         }
         if !hunk.before.is_empty() {
@@ -180,10 +190,15 @@ pub(super) fn diff_spans(
         old_lines.saturating_sub(old_line),
         new_line,
         new_lines.saturating_sub(new_line),
+        significant_indentation,
     );
     (edits, true)
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "keep region bounds and indentation policy explicit"
+)]
 fn emit_aligned_region(
     edits: &mut Vec<SourceEdit>,
     old: &SideCtx<'_>,
@@ -192,6 +207,7 @@ fn emit_aligned_region(
     old_count: u32,
     new_start: u32,
     new_count: u32,
+    significant_indentation: bool,
 ) {
     let paired = old_count.min(new_count);
     for offset in 0..paired {
@@ -205,7 +221,8 @@ fn emit_aligned_region(
                 SourceRef::new(old.side, old.source_span(old_line)),
                 SourceRef::new(new.side, new.source_span(new_line)),
             );
-        } else if indentation_only(old_raw, new_raw)
+        } else if !significant_indentation
+            && indentation_only(old_raw, new_raw)
             && !old.protected(old_line)
             && !new.protected(new_line)
         {

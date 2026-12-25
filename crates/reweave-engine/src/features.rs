@@ -70,9 +70,11 @@ pub struct Feature {
     pub category: EntityCategory,
     pub syntax: Box<str>,
     pub role: MatchRole,
-    /// File extension/dialect of the containing file. Entities from unrelated
-    /// file types are never candidates for each other.
-    pub extension: Option<Box<str>>,
+    /// Language profile name, falling back to file extension for unparsed files.
+    /// Entities from unrelated languages/dialects are never candidates for each other.
+    pub dialect: Option<Box<str>>,
+    /// Whether this parent-local member may relocate independently.
+    pub relocatable: bool,
     pub name: Option<Box<str>>,
     pub name_hash: Option<u64>,
     pub core_hash: [u8; 32],
@@ -121,11 +123,11 @@ impl Feature {
             category: entity.category,
             syntax: entity.syntax_kind.clone(),
             role: entity.role,
-            extension: forest
-                .file(file)
-                .path
-                .extension()
-                .map(|extension| extension.into()),
+            dialect: forest
+                .file_syntax(file)
+                .map(|syntax| syntax.language.clone())
+                .or_else(|| forest.file(file).path.extension().map(Into::into)),
+            relocatable: forest.allows_relocation(id),
             name: entity.name.clone(),
             name_hash: entity
                 .name

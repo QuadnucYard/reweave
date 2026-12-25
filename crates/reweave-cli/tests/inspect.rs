@@ -37,6 +37,7 @@ fn p03_inspect_records_full_layout_tokens_and_scope() {
     .unwrap();
     assert_eq!(inspect(root, &[])["files"].as_array().unwrap().len(), 3);
     let report = inspect(root, &["--scope", "review", "--exclude", "empty"]);
+    assert_eq!(report["policy"], "review-v1");
     assert_eq!(report["verification"]["complete"], true);
     assert_eq!(report["scope"]["excluded"].as_array().unwrap().len(), 3);
     let file = &report["files"][0];

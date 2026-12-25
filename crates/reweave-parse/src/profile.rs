@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use reweave_model::{EntityCategory, MatchRole, RepoPath};
+use reweave_model::{CommentSyntax, EntityCategory, FileSyntax, MatchRole, RepoPath};
 use serde::Deserialize;
 use tree_sitter::{Language, Query};
 
@@ -53,6 +53,10 @@ struct ProfileFile {
     extent: Option<ExtentSection>,
     roles: Option<RolesSection>,
     matching: Option<MatchingSection>,
+    tokens: Option<TokensSection>,
+    formatting: Option<FormattingSection>,
+    imports: Option<ImportsSection>,
+    comments: Option<CommentsSection>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -67,9 +71,40 @@ struct ExtentSection {
     #[serde(default)]
     preceding_attachments: Vec<String>,
     #[serde(default)]
+    wrapper_rules: Vec<WrapperRule>,
+    #[serde(default)]
     preceding_doc_comments: bool,
     #[serde(default)]
     trailing_same_line_comment: bool,
+}
+
+/// Structural rule describing when an enclosing node wraps a declaration.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WrapperRule {
+    /// Enclosing node kind.
+    pub kind: String,
+    /// Optional named field that must point directly to the wrapped entity.
+    #[serde(default)]
+    pub field: Option<String>,
+    /// Fields that must be absent on the enclosing node.
+    #[serde(default)]
+    pub absent_fields: Vec<String>,
+    /// Require the wrapped entity to be the enclosing node's sole named child.
+    #[serde(default)]
+    pub single_named_child: bool,
+}
+
+/// Structural rule marking nested declarations as parent-local members.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AssociatedItemRule {
+    /// Candidate node kinds treated as parent-local.
+    pub kinds: Vec<String>,
+    /// Immediate enclosing list/body node kind.
+    pub parent: String,
+    /// Grandparent container node kinds that own the member.
+    pub containers: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -77,6 +112,10 @@ struct ExtentSection {
 struct RolesSection {
     #[serde(default)]
     parent_local: Vec<String>,
+    #[serde(default)]
+    associated_items: Vec<AssociatedItemRule>,
+    #[serde(default)]
+    relocatable_members: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -84,6 +123,67 @@ struct RolesSection {
 struct MatchingSection {
     #[serde(default)]
     ignored_node_kinds: Vec<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TokensSection {
+    #[serde(default)]
+    comment_kinds: Vec<String>,
+    #[serde(default)]
+    identifier_kinds: Vec<String>,
+    #[serde(default)]
+    literal_kinds: Vec<String>,
+    #[serde(default)]
+    atomic_literal_kinds: Vec<String>,
+    #[serde(default)]
+    macro_kinds: Vec<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FormattingSection {
+    #[serde(default)]
+    significant_indentation: bool,
+    #[serde(default)]
+    boundary_chars: Vec<String>,
+    #[serde(default)]
+    intraline_ignored_tokens: Vec<String>,
+}
+
+/// Strategy used to extract the grouping source key from an import statement.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ImportSourceKind {
+    /// Do not extract a grouping source key.
+    #[default]
+    None,
+    /// First path segment after `use` (and optional leading `::`).
+    RustUse,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ImportsSection {
+    #[serde(default)]
+    source: ImportSourceKind,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommentsSection {
+    #[serde(default)]
+    line_prefixes: Vec<String>,
+    #[serde(default)]
+    outer_doc_line_prefixes: Vec<String>,
+    #[serde(default)]
+    inner_doc_line_prefixes: Vec<String>,
+    #[serde(default)]
+    outer_doc_block_prefixes: Vec<String>,
+    #[serde(default)]
+    inner_doc_block_prefixes: Vec<String>,
+    #[serde(default)]
+    block_delimiters: Vec<[String; 2]>,
 }
 
 /// A validated, compiled language profile.
@@ -97,15 +197,34 @@ pub struct LanguageProfile {
     pub extensions: Vec<String>,
     /// Syntax nodes attached before a declaration.
     pub preceding_attachments: Vec<String>,
+    /// Rules for enclosing nodes included in an entity's full extent while
+    /// preserving the inner declaration's syntax kind and core span.
+    pub wrapper_rules: Vec<WrapperRule>,
     /// Whether outer docs follow their item.
     pub preceding_doc_comments: bool,
     /// Whether to include a trailing comment.
     pub trailing_same_line_comment: bool,
     /// Categories matched within an enclosing declaration.
     pub parent_local: Vec<EntityCategory>,
+    /// Nested declaration rules that force `ParentLocal` matching.
+    pub associated_items: Vec<AssociatedItemRule>,
     /// Syntax node kinds omitted from matching token features while remaining
     /// part of exact source and local comparisons.
     pub ignored_node_kinds: Vec<String>,
+    /// Syntax node kinds classified as comments.
+    pub comment_kinds: Vec<String>,
+    /// Syntax node kinds classified as identifiers.
+    pub identifier_kinds: Vec<String>,
+    /// Syntax node kinds classified as literals.
+    pub literal_kinds: Vec<String>,
+    /// Literal node kinds emitted atomically without descending into children.
+    pub atomic_literal_kinds: Vec<String>,
+    /// Syntax node kinds whose child gaps preserve macro whitespace.
+    pub macro_kinds: Vec<String>,
+    /// Strategy for extracting import grouping keys.
+    pub import_source: ImportSourceKind,
+    /// Language policy metadata propagated into extracted `SourceForest` files.
+    pub file_syntax: FileSyntax,
     pub(crate) fingerprint: [u8; 32],
     grammar: Language,
     query: Query,
@@ -172,10 +291,22 @@ impl LanguageProfile {
 
         let extent = file.extent.unwrap_or(ExtentSection {
             preceding_attachments: Vec::new(),
+            wrapper_rules: Vec::new(),
             preceding_doc_comments: false,
             trailing_same_line_comment: false,
         });
+        if extent.wrapper_rules.iter().any(|rule| {
+            rule.kind.is_empty()
+                || rule.field.as_deref().is_some_and(str::is_empty)
+                || rule.absent_fields.iter().any(String::is_empty)
+        }) {
+            return Err(ProfileError::Invalid(
+                "wrapper rules must use non-empty node kinds and field names".into(),
+            ));
+        }
         let mut parent_local = Vec::new();
+        let mut associated_items = Vec::new();
+        let mut relocatable_members = Vec::new();
         if let Some(roles) = file.roles {
             for name in roles.parent_local {
                 let category = category_from_name(&name).ok_or_else(|| {
@@ -183,6 +314,25 @@ impl LanguageProfile {
                 })?;
                 parent_local.push(category);
             }
+            if roles.associated_items.iter().any(|rule| {
+                rule.kinds.is_empty()
+                    || rule.kinds.iter().any(String::is_empty)
+                    || rule.parent.is_empty()
+                    || rule.containers.is_empty()
+                    || rule.containers.iter().any(String::is_empty)
+            }) {
+                return Err(ProfileError::Invalid(
+                    "associated item rules must declare non-empty kinds, parent, and containers"
+                        .into(),
+                ));
+            }
+            if roles.relocatable_members.iter().any(String::is_empty) {
+                return Err(ProfileError::Invalid(
+                    "relocatable member kinds must be non-empty".into(),
+                ));
+            }
+            associated_items = roles.associated_items;
+            relocatable_members = roles.relocatable_members;
         }
         let ignored_node_kinds = file
             .matching
@@ -193,6 +343,110 @@ impl LanguageProfile {
                 "matching ignored node kinds must be non-empty".into(),
             ));
         }
+        let tokens = file.tokens.unwrap_or_default();
+        if tokens
+            .comment_kinds
+            .iter()
+            .chain(tokens.identifier_kinds.iter())
+            .chain(tokens.literal_kinds.iter())
+            .chain(tokens.atomic_literal_kinds.iter())
+            .chain(tokens.macro_kinds.iter())
+            .any(String::is_empty)
+        {
+            return Err(ProfileError::Invalid(
+                "token node kinds must be non-empty".into(),
+            ));
+        }
+        let formatting = file.formatting.unwrap_or_default();
+        let mut boundary_chars = Vec::with_capacity(formatting.boundary_chars.len());
+        for entry in formatting.boundary_chars {
+            let mut chars = entry.chars();
+            let (Some(ch), None) = (chars.next(), chars.next()) else {
+                return Err(ProfileError::Invalid(format!(
+                    "boundary char `{entry}` must be a single character"
+                )));
+            };
+            boundary_chars.push(ch);
+        }
+        if formatting
+            .intraline_ignored_tokens
+            .iter()
+            .any(String::is_empty)
+        {
+            return Err(ProfileError::Invalid(
+                "intraline ignored tokens must be non-empty".into(),
+            ));
+        }
+
+        let comments_section = file.comments.unwrap_or_default();
+        if comments_section
+            .line_prefixes
+            .iter()
+            .chain(comments_section.outer_doc_line_prefixes.iter())
+            .chain(comments_section.inner_doc_line_prefixes.iter())
+            .chain(comments_section.outer_doc_block_prefixes.iter())
+            .chain(comments_section.inner_doc_block_prefixes.iter())
+            .any(|prefix| prefix.is_empty())
+            || comments_section
+                .block_delimiters
+                .iter()
+                .any(|[open, close]| open.is_empty() || close.is_empty())
+        {
+            return Err(ProfileError::Invalid(
+                "comment prefixes and delimiters must be non-empty".into(),
+            ));
+        }
+        let comments = CommentSyntax {
+            language: file.language.clone().into_boxed_str(),
+            line_prefixes: comments_section
+                .line_prefixes
+                .into_iter()
+                .map(String::into_boxed_str)
+                .collect(),
+            outer_doc_line_prefixes: comments_section
+                .outer_doc_line_prefixes
+                .into_iter()
+                .map(String::into_boxed_str)
+                .collect(),
+            inner_doc_line_prefixes: comments_section
+                .inner_doc_line_prefixes
+                .into_iter()
+                .map(String::into_boxed_str)
+                .collect(),
+            outer_doc_block_prefixes: comments_section
+                .outer_doc_block_prefixes
+                .into_iter()
+                .map(String::into_boxed_str)
+                .collect(),
+            inner_doc_block_prefixes: comments_section
+                .inner_doc_block_prefixes
+                .into_iter()
+                .map(String::into_boxed_str)
+                .collect(),
+            block_delimiters: comments_section
+                .block_delimiters
+                .into_iter()
+                .map(|[open, close]| (open.into_boxed_str(), close.into_boxed_str()))
+                .collect(),
+        };
+
+        let imports = file.imports.unwrap_or_default();
+        let file_syntax = FileSyntax {
+            language: file.language.clone().into_boxed_str(),
+            significant_indentation: formatting.significant_indentation,
+            boundary_chars,
+            intraline_ignored_tokens: formatting
+                .intraline_ignored_tokens
+                .into_iter()
+                .map(String::into_boxed_str)
+                .collect(),
+            relocatable_members: relocatable_members
+                .iter()
+                .cloned()
+                .map(String::into_boxed_str)
+                .collect(),
+            comments,
+        };
 
         let mut digest = blake3::Hasher::new_derive_key("reweave profile v1");
         digest
@@ -205,10 +459,19 @@ impl LanguageProfile {
             grammar_version: file.grammar,
             extensions: file.extensions,
             preceding_attachments: extent.preceding_attachments,
+            wrapper_rules: extent.wrapper_rules,
             preceding_doc_comments: extent.preceding_doc_comments,
             trailing_same_line_comment: extent.trailing_same_line_comment,
             parent_local,
+            associated_items,
             ignored_node_kinds,
+            comment_kinds: tokens.comment_kinds,
+            identifier_kinds: tokens.identifier_kinds,
+            literal_kinds: tokens.literal_kinds,
+            atomic_literal_kinds: tokens.atomic_literal_kinds,
+            macro_kinds: tokens.macro_kinds,
+            import_source: imports.source,
+            file_syntax,
             grammar: grammar.clone(),
             query,
         })
@@ -253,7 +516,7 @@ pub struct ProfileSet {
 }
 
 impl ProfileSet {
-    /// Compile the bundled Rust profile.
+    /// Compile all bundled language profiles.
     pub fn builtin() -> Result<Self, ProfileError> {
         let mut set = Self::default();
         set.add(LanguageProfile::from_parts(
@@ -292,12 +555,6 @@ impl ProfileSet {
             .iter()
             .find(|profile| profile.extensions.iter().any(|ext| ext == extension))
     }
-}
-
-/// Whether an unmatched parent-local declaration can continue independently.
-/// Only named fields have this exception in the bundled grammar.
-pub fn allows_relocation(syntax: &str) -> bool {
-    syntax == "field_declaration"
 }
 
 #[cfg(test)]

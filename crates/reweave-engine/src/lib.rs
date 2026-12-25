@@ -37,6 +37,22 @@ impl Engine {
             .join(", ")
     }
 
+    /// Registered language names in deterministic order.
+    pub fn languages(&self) -> Vec<&str> {
+        self.profiles
+            .languages()
+            .map(|p| p.language.as_str())
+            .collect()
+    }
+
+    /// Registered grammar versions in deterministic order.
+    pub fn grammars(&self) -> Vec<&str> {
+        self.profiles
+            .languages()
+            .map(|p| p.grammar_version.as_str())
+            .collect()
+    }
+
     /// Extract all declarations, including those in unchanged files.
     pub fn inspect(&mut self, tree: &Snapshot) -> SourceForest {
         extract_cached(tree.files().to_vec(), &self.profiles, &mut self.cache)

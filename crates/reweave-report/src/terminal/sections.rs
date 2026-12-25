@@ -1,5 +1,7 @@
 //! Select visible sections and identify unmatched wrappers.
 
+use reweave_model::FileSyntax;
+
 use super::*;
 
 pub(super) fn matched_container_is_boundary_only(
@@ -25,13 +27,44 @@ pub(super) fn comparison_is_boundary_only(
     caches: &Caches,
     comparison: &SourceComparison,
 ) -> bool {
-    display_lines_are_boundary_only(&display_lines(diff, caches, comparison))
+    let boundary_chars = owner_boundary_chars(diff, comparison.owner);
+    display_lines_are_boundary_only(&display_lines(diff, caches, comparison), boundary_chars)
 }
 
-pub(super) fn display_lines_are_boundary_only(lines: &[Display]) -> bool {
+pub(super) fn owner_boundary_chars(diff: &RepositoryDiff, owner: ComparisonOwner) -> &[char] {
+    owner_syntax(diff, owner).map_or(&[], |syntax| &syntax.boundary_chars)
+}
+
+pub(super) fn owner_intraline_ignored_tokens(
+    diff: &RepositoryDiff,
+    owner: ComparisonOwner,
+) -> &[Box<str>] {
+    owner_syntax(diff, owner).map_or(&[], |syntax| &syntax.intraline_ignored_tokens)
+}
+
+fn owner_syntax(diff: &RepositoryDiff, owner: ComparisonOwner) -> Option<&FileSyntax> {
+    match owner {
+        ComparisonOwner::Match(id) => diff.match_by_id(id).and_then(|entry| {
+            diff.new
+                .file_syntax(diff.new.file_of(entry.new))
+                .or_else(|| diff.old.file_syntax(diff.old.file_of(entry.old)))
+        }),
+        ComparisonOwner::DeletedEntity(entity) => diff.old.file_syntax(diff.old.file_of(entity)),
+        ComparisonOwner::AddedEntity(entity) => diff.new.file_syntax(diff.new.file_of(entity)),
+        ComparisonOwner::Root(file) => diff.old.file_syntax(file).or_else(|| {
+            diff.root_matches
+                .get(&file)
+                .and_then(|&new_file| diff.new.file_syntax(new_file))
+        }),
+        ComparisonOwner::OldFileRoot(file) => diff.old.file_syntax(file),
+        ComparisonOwner::NewFileRoot(file) => diff.new.file_syntax(file),
+    }
+}
+
+pub(super) fn display_lines_are_boundary_only(lines: &[Display], boundary_chars: &[char]) -> bool {
     lines.iter().filter(|line| line.changed).all(|line| {
         let text = line.text.trim();
-        text.is_empty() || text.chars().all(|ch| matches!(ch, '{' | '}' | ','))
+        text.is_empty() || text.chars().all(|ch| boundary_chars.contains(&ch))
     })
 }
 

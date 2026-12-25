@@ -10,7 +10,10 @@ pub(super) fn key(forest: &SourceForest, id: EntityId) -> Key<'_> {
     let file = forest.file_of(id);
     let entity = forest.entity(id);
     (
-        forest.file(file).path.extension(),
+        forest
+            .file_syntax(file)
+            .map(|syntax| syntax.language.as_ref())
+            .or_else(|| forest.file(file).path.extension()),
         &entity.syntax_kind,
         forest.source(file, entity.extent.core),
     )

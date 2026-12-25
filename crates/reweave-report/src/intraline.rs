@@ -84,7 +84,11 @@ fn token_spans(text: &str) -> Vec<(usize, usize)> {
 /// Returns byte ranges that differ between two same-line strings.
 /// Empty ranges on one side represent a pure insertion or deletion.
 /// Tokenization keeps identifiers and numeric literals intact.
-pub(crate) fn changed_byte_ranges(old: &str, new: &str) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
+pub(crate) fn changed_byte_ranges(
+    old: &str,
+    new: &str,
+    ignored_tokens: &[Box<str>],
+) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
     if old.chars().count() + new.chars().count() > MAX_INTRALINE_CHARS {
         return (whole_range(old), whole_range(new));
     }
@@ -95,8 +99,14 @@ pub(crate) fn changed_byte_ranges(old: &str, new: &str) -> (Vec<Range<usize>>, V
     let mut old_ranges = Vec::new();
     let mut new_ranges = Vec::new();
     for hunk in diff.hunks() {
-        push_token_range(&mut old_ranges, &old_spans, old, hunk.before);
-        push_token_range(&mut new_ranges, &new_spans, new, hunk.after);
+        push_token_range(
+            &mut old_ranges,
+            &old_spans,
+            old,
+            hunk.before,
+            ignored_tokens,
+        );
+        push_token_range(&mut new_ranges, &new_spans, new, hunk.after, ignored_tokens);
     }
     (old_ranges, new_ranges)
 }
@@ -106,10 +116,15 @@ fn push_token_range(
     spans: &[(usize, usize)],
     text: &str,
     token_range: Range<u32>,
+    ignored_tokens: &[Box<str>],
 ) {
     for index in token_range {
         let (start, end) = spans[index as usize];
-        if matches!(&text.as_bytes()[start..end], b"{" | b"}") {
+        let token = &text[start..end];
+        if ignored_tokens
+            .iter()
+            .any(|ignored| ignored.as_ref() == token)
+        {
             continue;
         }
         push_range(ranges, start, end);
@@ -165,7 +180,7 @@ mod tests {
 
     #[test]
     fn pure_insertion_highlights_only_the_inserted_text() {
-        let (old, new) = changed_byte_ranges("f(1)", "f(1, 2)");
+        let (old, new) = changed_byte_ranges("f(1)", "f(1, 2)", &[]);
         assert!(old.is_empty(), "{old:?}");
         assert_eq!(new, vec![3..6], "{new:?}");
         assert_eq!(&"f(1, 2)"[new[0].clone()], ", 2");
@@ -173,14 +188,16 @@ mod tests {
 
     #[test]
     fn words_are_not_split_by_the_diff() {
-        let (old, new) = changed_byte_ranges("s1", "changed1");
+        let (old, new) = changed_byte_ranges("s1", "changed1", &[]);
         assert_eq!(old, vec![0..2], "{old:?}");
         assert_eq!(new, vec![0..8], "{new:?}");
     }
 
     #[test]
-    fn structural_braces_do_not_become_intraline_changes() {
-        let (old, new) = changed_byte_ranges("use x::{Type, TypeView};", "use x::TypeView;");
+    fn configured_boundary_tokens_do_not_become_intraline_changes() {
+        let ignored: Vec<Box<str>> = vec!["{".into(), "}".into()];
+        let (old, new) =
+            changed_byte_ranges("use x::{Type, TypeView};", "use x::TypeView;", &ignored);
         assert!(new.is_empty(), "{new:?}");
         let changed: String = old
             .iter()
@@ -190,13 +207,21 @@ mod tests {
         for delimiter in ["{", "}", "::", ";"] {
             assert!(!changed.contains(delimiter), "{delimiter:?} in {changed:?}");
         }
+
+        let (old_unignored, new_unignored) = changed_byte_ranges("a = {1}", "a = 1", &[]);
+        assert!(new_unignored.is_empty(), "{new_unignored:?}");
+        let kept: Vec<&str> = old_unignored
+            .iter()
+            .map(|range| &"a = {1}"[range.clone()])
+            .collect();
+        assert_eq!(kept, vec!["{", "}"]);
     }
 
     #[test]
     fn visibility_parentheses_stay_in_the_changed_range() {
         let old = "    pub(crate) association_applies: Option<bool>";
         let new = "    pub association_applies: Option<bool>";
-        let (old_ranges, new_ranges) = changed_byte_ranges(old, new);
+        let (old_ranges, new_ranges) = changed_byte_ranges(old, new, &[]);
         assert!(new_ranges.is_empty(), "{new_ranges:?}");
         let changed: String = old_ranges.iter().map(|range| &old[range.clone()]).collect();
         assert_eq!(changed, "(crate)", "{old_ranges:?}");
@@ -204,7 +229,7 @@ mod tests {
 
     #[test]
     fn unicode_changes_stay_on_character_boundaries() {
-        let (old, new) = changed_byte_ranges("é1", "é1, 2");
+        let (old, new) = changed_byte_ranges("é1", "é1, 2", &[]);
         assert!(old.is_empty(), "{old:?}");
         assert_eq!(&"é1, 2"[new[0].clone()], ", 2");
     }

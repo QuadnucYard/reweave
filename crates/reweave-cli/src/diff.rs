@@ -42,10 +42,15 @@ pub(crate) fn run(engine: &mut Engine, args: DiffArgs) -> Result<u8, (bool, Stri
     };
     let code = u8::from(args.exit_code && diff.has_changes());
     if args.format == Format::Json {
+        let profile = engine.profile_id();
+        let languages = engine.languages();
+        let grammars = engine.grammars();
         let options = JsonOptions {
             old: &old,
             new: &new,
-            profile: &engine.profile_id(),
+            profile: &profile,
+            languages: &languages,
+            grammars: &grammars,
             strict: args.strict,
             self_contained: args.self_contained,
             pretty: args.pretty,

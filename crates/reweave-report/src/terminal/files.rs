@@ -98,7 +98,11 @@ pub(super) fn write_entries(
                     .and_then(|(x, y)| indentation.get(&(x, y, i)).copied())
             };
             let lines = compare_lines(before, after, indented, &mut total);
-            render_lines(out, &lines, options);
+            let ignored_tokens = b
+                .and_then(|file| diff.new.file_syntax(file))
+                .or_else(|| a.and_then(|file| diff.old.file_syntax(file)))
+                .map_or(&[][..], |syntax| &syntax.intraline_ignored_tokens);
+            render_lines(out, &lines, options, ignored_tokens);
         }
     }
     if raw && options.stats {

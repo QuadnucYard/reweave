@@ -107,6 +107,26 @@ fn p05_reindent_next_to_replacement_stays_distinct() {
 }
 
 #[test]
+fn files_view_respects_intraline_ignored_tokens() {
+    let diff = run(
+        &[("a.rs", "use x::{Type, TypeView};\n")],
+        &[("a.rs", "use x::TypeView;\n")],
+    );
+    let output = terminal(
+        &diff,
+        &TerminalOptions {
+            view: View::Files,
+            color: true,
+            ..Default::default()
+        },
+    );
+    assert!(
+        output.contains("use x::{\x1b[4m\x1b[31mType, \x1b[0mTypeView};"),
+        "{output:?}"
+    );
+}
+
+#[test]
 fn macro_input_whitespace_is_content_in_every_view() {
     for (before, after) in [
         (

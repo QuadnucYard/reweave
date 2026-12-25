@@ -11,6 +11,141 @@ use crate::{
     source::SourceFile,
 };
 
+/// Language-specific policy metadata carried per file in a source forest.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FileSyntax {
+    /// Language profile name that parsed this file.
+    pub language: Box<str>,
+    /// Whether leading whitespace changes block structure or semantics.
+    pub significant_indentation: bool,
+    /// Characters that carry no standalone meaning on changed container lines
+    /// (for example `{`, `}`, `,` in brace-delimited languages).
+    pub boundary_chars: Vec<char>,
+    /// Tokens ignored when computing intraline emphasis (for example `{`, `}`).
+    pub intraline_ignored_tokens: Vec<Box<str>>,
+    /// Parent-local member syntax kinds allowed to relocate independently.
+    pub relocatable_members: Vec<Box<str>>,
+    /// Language-specific comment and doc-comment syntax.
+    pub comments: CommentSyntax,
+}
+
+/// Language-specific comment syntax carried alongside extracted source files.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CommentSyntax {
+    /// Language profile name that produced the comment tokens.
+    pub language: Box<str>,
+    /// Single-line comment prefixes (for example `//` or `#`).
+    pub line_prefixes: Vec<Box<str>>,
+    /// Outer documentation line-comment prefixes (for example `///`).
+    pub outer_doc_line_prefixes: Vec<Box<str>>,
+    /// Inner documentation line-comment prefixes (for example `//!`).
+    pub inner_doc_line_prefixes: Vec<Box<str>>,
+    /// Outer documentation block-comment prefixes (for example `/**`).
+    pub outer_doc_block_prefixes: Vec<Box<str>>,
+    /// Inner documentation block-comment prefixes (for example `/*!`).
+    pub inner_doc_block_prefixes: Vec<Box<str>>,
+    /// Block comment `(open, close)` delimiters (for example `("/*", "*/")`).
+    pub block_delimiters: Vec<(Box<str>, Box<str>)>,
+}
+
+impl CommentSyntax {
+    /// Whether raw comment bytes begin with a configured outer doc prefix.
+    pub fn is_outer_doc(&self, bytes: &[u8]) -> bool {
+        let trimmed = bytes.trim_ascii_start();
+        self.outer_doc_line_prefixes
+            .iter()
+            .chain(self.outer_doc_block_prefixes.iter())
+            .any(|prefix| matches_doc_prefix(trimmed, prefix.as_bytes()))
+    }
+
+    /// Whether raw comment bytes begin with a configured inner doc prefix.
+    pub fn is_inner_doc(&self, bytes: &[u8]) -> bool {
+        let trimmed = bytes.trim_ascii_start();
+        self.inner_doc_line_prefixes
+            .iter()
+            .chain(self.inner_doc_block_prefixes.iter())
+            .any(|prefix| matches_doc_prefix(trimmed, prefix.as_bytes()))
+    }
+
+    /// Whether raw comment bytes are an outer or inner doc line comment.
+    pub fn is_doc_line(&self, bytes: &[u8]) -> bool {
+        let trimmed = bytes.trim_ascii_start();
+        self.outer_doc_line_prefixes
+            .iter()
+            .chain(self.inner_doc_line_prefixes.iter())
+            .any(|prefix| matches_doc_prefix(trimmed, prefix.as_bytes()))
+    }
+
+    /// Whether raw comment bytes begin with a configured line-comment prefix.
+    pub fn is_line_comment(&self, bytes: &[u8]) -> bool {
+        let trimmed = bytes.trim_ascii_start();
+        self.line_prefixes
+            .iter()
+            .any(|prefix| trimmed.starts_with(prefix.as_bytes()))
+    }
+
+    /// Strip the longest matching line or doc-line prefix for this language.
+    pub fn strip_line_comment<'a>(&self, line: &'a str) -> &'a str {
+        for prefix in self
+            .outer_doc_line_prefixes
+            .iter()
+            .chain(self.inner_doc_line_prefixes.iter())
+        {
+            if matches_doc_prefix(line.as_bytes(), prefix.as_bytes()) {
+                return line[prefix.len()..].trim();
+            }
+        }
+        for prefix in &self.line_prefixes {
+            if let Some(rest) = line.strip_prefix(prefix.as_ref()) {
+                return rest.trim();
+            }
+        }
+        line.trim()
+    }
+
+    /// Strip configured doc-block or ordinary block delimiters for this language.
+    pub fn strip_block_comment<'a>(&self, text: &'a str) -> &'a str {
+        for prefix in self
+            .outer_doc_block_prefixes
+            .iter()
+            .chain(self.inner_doc_block_prefixes.iter())
+        {
+            if matches_doc_prefix(text.as_bytes(), prefix.as_bytes()) {
+                let inner = &text[prefix.len()..];
+                return self.strip_block_suffix(inner).trim();
+            }
+        }
+        for (open, close) in &self.block_delimiters {
+            if let Some(rest) = text.strip_prefix(open.as_ref()) {
+                return rest.strip_suffix(close.as_ref()).unwrap_or(rest).trim();
+            }
+        }
+        text.trim()
+    }
+
+    fn strip_block_suffix<'a>(&self, text: &'a str) -> &'a str {
+        for (_, close) in &self.block_delimiters {
+            if let Some(stripped) = text.strip_suffix(close.as_ref()) {
+                return stripped;
+            }
+        }
+        text
+    }
+}
+
+fn matches_doc_prefix(text: &[u8], prefix: &[u8]) -> bool {
+    if !text.starts_with(prefix) {
+        return false;
+    }
+    if let Some(&last) = prefix.last()
+        && matches!(last, b'/' | b'*')
+        && text.get(prefix.len()) == Some(&last)
+    {
+        return false;
+    }
+    true
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 /// Diagnostic importance.
@@ -82,6 +217,7 @@ pub struct SourceForest {
     entities: Vec<Entity>,
     entity_files: Vec<FileId>,
     tokens: Vec<Vec<Token>>,
+    file_syntax: Vec<Option<FileSyntax>>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -101,6 +237,7 @@ impl SourceForest {
         for (index, file) in files.iter().enumerate() {
             by_path.insert(file.path.clone(), FileId(index as u32));
         }
+        let file_syntax = vec![None; files.len()];
         let mut forest = Self {
             files,
             by_path,
@@ -108,6 +245,7 @@ impl SourceForest {
             entities,
             entity_files: Vec::new(),
             tokens,
+            file_syntax,
             diagnostics,
         };
         forest.entity_files = vec![FileId(0); forest.entities.len()];
@@ -171,6 +309,40 @@ impl SourceForest {
     /// Number of entities including file roots.
     pub fn entity_count(&self) -> usize {
         self.entities.len()
+    }
+
+    /// Attach per-file language policy metadata parallel to `files`.
+    pub fn with_file_syntax(mut self, file_syntax: Vec<Option<FileSyntax>>) -> Self {
+        assert_eq!(
+            self.files.len(),
+            file_syntax.len(),
+            "one file syntax slot per file"
+        );
+        self.file_syntax = file_syntax;
+        self
+    }
+
+    /// Language policy rules for a parsed file, if a language profile applied.
+    pub fn file_syntax(&self, file: FileId) -> Option<&FileSyntax> {
+        self.file_syntax.get(file.0 as usize)?.as_ref()
+    }
+
+    /// Comment syntax rules for a parsed file, if a language profile applied.
+    pub fn comment_syntax(&self, file: FileId) -> Option<&CommentSyntax> {
+        self.file_syntax(file).map(|syntax| &syntax.comments)
+    }
+
+    /// Whether an unmatched parent-local entity may relocate independently
+    /// according to its file's language profile.
+    pub fn allows_relocation(&self, entity: EntityId) -> bool {
+        let file = self.file_of(entity);
+        let syntax_kind = self.entity(entity).syntax_kind.as_ref();
+        self.file_syntax(file).is_some_and(|syntax| {
+            syntax
+                .relocatable_members
+                .iter()
+                .any(|kind| kind.as_ref() == syntax_kind)
+        })
     }
 
     /// Extracted tokens in source order.

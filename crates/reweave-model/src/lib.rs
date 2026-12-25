@@ -18,7 +18,7 @@ pub use diff::{
     SourceComparison, SourceEdit, indentation_only,
 };
 pub use entity::{Entity, EntityCategory, EntityExtent, MatchRole, SourcePart, Token, TokenClass};
-pub use forest::{Diagnostic, Severity, SourceForest};
+pub use forest::{CommentSyntax, Diagnostic, FileSyntax, Severity, SourceForest};
 pub use ids::{ByteRange, ComparisonId, EntityId, FileId, MatchId, Side, SourceRef, SourceSpan};
 pub use path::{PathError, RepoPath};
 pub use snapshot::{Scope, Snapshot};

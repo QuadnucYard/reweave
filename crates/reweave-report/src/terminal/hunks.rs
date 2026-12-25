@@ -19,8 +19,9 @@ pub(super) fn render_comparison(
     if !lines.iter().any(|line| line.changed) {
         return;
     }
+    let boundary_chars = owner_boundary_chars(diff, comparison.owner);
     if comparison_owner_has_children(diff, comparison.owner)
-        && display_lines_are_boundary_only(&lines)
+        && display_lines_are_boundary_only(&lines, boundary_chars)
     {
         return;
     }
@@ -29,10 +30,16 @@ pub(super) fn render_comparison(
     if hunks && write_files {
         write_hunk_files(out, diff, comparison, options.color);
     }
-    render_lines(out, &lines, options);
+    let ignored_tokens = owner_intraline_ignored_tokens(diff, comparison.owner);
+    render_lines(out, &lines, options, ignored_tokens);
 }
 
-pub(super) fn render_lines(out: &mut String, lines: &[Display], options: &TerminalOptions) {
+pub(super) fn render_lines(
+    out: &mut String,
+    lines: &[Display],
+    options: &TerminalOptions,
+    ignored_tokens: &[Box<str>],
+) {
     let selected = context_ranges(lines, options.context);
     let hunks = options.view != View::Entity;
     let mut last_printed: Option<usize> = None;
@@ -76,7 +83,7 @@ pub(super) fn render_lines(out: &mut String, lines: &[Display], options: &Termin
                 )
             );
         }
-        let emphasis = intraline_emphasis(&lines[start..end]);
+        let emphasis = intraline_emphasis(&lines[start..end], ignored_tokens);
         for (relative, line) in lines[start..end].iter().enumerate() {
             let line_style = match line.prefix {
                 '+' => style::added(),
@@ -128,7 +135,10 @@ pub(super) fn render_lines(out: &mut String, lines: &[Display], options: &Termin
     }
 }
 
-fn intraline_emphasis(lines: &[Display]) -> Vec<Option<Vec<Range<usize>>>> {
+fn intraline_emphasis(
+    lines: &[Display],
+    ignored_tokens: &[Box<str>],
+) -> Vec<Option<Vec<Range<usize>>>> {
     let mut emphasis = vec![None; lines.len()];
     let mut index = 0;
     while index < lines.len() {
@@ -151,6 +161,7 @@ fn intraline_emphasis(lines: &[Display]) -> Vec<Option<Vec<Range<usize>>>> {
             let (old_ranges, new_ranges) = intraline::changed_byte_ranges(
                 &lines[deleted_start + pair].text,
                 &lines[added_start + pair].text,
+                ignored_tokens,
             );
             if old_ranges.is_empty() && new_ranges.is_empty() {
                 continue;
