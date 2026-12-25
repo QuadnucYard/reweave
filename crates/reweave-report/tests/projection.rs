@@ -1,5 +1,7 @@
 //! Verify terminal projections through the public comparison API.
 
+#[path = "projection/comment_languages.rs"]
+mod comment_languages;
 #[path = "projection/comments.rs"]
 mod comments;
 #[path = "projection/entities.rs"]

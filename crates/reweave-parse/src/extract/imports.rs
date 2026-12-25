@@ -14,6 +14,7 @@ fn import_source(bytes: &[u8], core: ByteRange, kind: ImportSourceKind) -> Optio
     match kind {
         ImportSourceKind::None => None,
         ImportSourceKind::RustUse => rust_import_source(text),
+        ImportSourceKind::Quoted => quoted_source(text),
     }
 }
 
@@ -50,6 +51,18 @@ fn rust_import_source(text: &[u8]) -> Option<Box<str>> {
     }
     (index > start).then(|| {
         String::from_utf8_lossy(&text[start..index])
+            .into_owned()
+            .into_boxed_str()
+    })
+}
+
+fn quoted_source(text: &[u8]) -> Option<Box<str>> {
+    let quote_pos = text.iter().position(|byte| matches!(byte, b'"' | b'\''))?;
+    let quote = text[quote_pos];
+    let after = &text[quote_pos + 1..];
+    let end = after.iter().position(|byte| *byte == quote)?;
+    (end > 0).then(|| {
+        String::from_utf8_lossy(&after[..end])
             .into_owned()
             .into_boxed_str()
     })

@@ -1,9 +1,10 @@
 # Reweave
 
-Reweave follows Rust declarations across files so you can review a refactor
-and the edits inside each moved item together. The current CLI provides
-read-only `inspect` and two-tree `diff`. The [design](docs/design/README.md)
-also describes planned editing, transport and conflict recovery workflows.
+Reweave follows declarations across files so you can review a refactor
+and the edits inside each moved item together. It supports Rust and
+JavaScript/JSX out of the box. The current CLI provides read-only
+`inspect` and two-tree `diff`. The [design](docs/design/README.md) also
+describes planned editing, transport and conflict recovery workflows.
 
 ## Try a review
 
@@ -52,6 +53,20 @@ reweave diff -r '@' --format json --self-contained --pretty
   `--ignore-working-copy`. Stored `@` can lag live edits. Compare with a
   directory for live files. Conflicted JJ revisions are unsupported.
 
+## Supported languages
+
+Reweave ships declarative Tree-sitter profiles under
+`crates/reweave-parse/languages/`.
+
+| Language | Extensions | Highlights |
+| --- | --- | --- |
+| Rust | `.rs` | Functions, methods, structs, enums, unions, traits, type aliases, impls, modules, fields, variants, bindings, macros and `use` groups; outer docs and attributes stay attached. |
+| JavaScript / JSX | `.js`, `.mjs`, `.cjs`, `.jsx` | Functions, generators, top-level arrow/function expressions, classes, methods, fields, top-level bindings, imports and re-exports; `export` wrappers and JSDoc comments stay attached. |
+
+Files with other extensions, binary files and inputs above 16 MiB retain
+their exact bytes without declaration extraction. Matching stays within
+the same language profile (for example, `.js` ↔ `.mjs` match).
+
 ## Read the results
 
 The default entity view groups changes by declaration and includes residual
@@ -63,9 +78,9 @@ hides unchanged relocations. Both filters apply after matching.
 
 Matching is heuristic. `--explain-matches` shows evidence and competitors.
 `--strict` drops tentative pairs. Coverage checks account for the bytes on
-both sides. They cannot establish a declaration's identity. Rust is the
-only bundled syntax profile. Other files and Rust inputs above 16 MiB
-retain their bytes without declaration extraction.
+both sides. They cannot establish a declaration's identity. Multiline
+strings and raw blocks keep leading indentation as content rather than
+cosmetic whitespace.
 
 `--format json` writes an unfiltered comparison with source references.
 `--self-contained` embeds text and binary payloads. `--pretty` indents the

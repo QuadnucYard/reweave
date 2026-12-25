@@ -4,6 +4,8 @@
 mod edits;
 #[path = "matching/inventory.rs"]
 mod inventory;
+#[path = "matching/languages.rs"]
+mod languages;
 #[path = "matching/members.rs"]
 mod members;
 #[path = "matching/movement.rs"]

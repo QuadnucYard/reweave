@@ -118,7 +118,10 @@ fn p08_encodings_preserve_the_same_binary_and_text_inputs() {
     assert_eq!(report["schema_version"], 2);
     assert_eq!(report["metadata"]["tool"], "reweave");
     assert_eq!(report["metadata"]["policy"], "review-v1");
-    assert_eq!(report["metadata"]["languages"], json!(["rust"]));
+    assert_eq!(
+        report["metadata"]["languages"],
+        json!(["rust", "javascript"])
+    );
     assert_eq!(
         report["snapshots"]["old"]["files"][0]["bytes"],
         json!([0, 255, 2])

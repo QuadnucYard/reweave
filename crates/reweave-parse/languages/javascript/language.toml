@@ -1,0 +1,58 @@
+schema_version = 1
+language = "javascript"
+grammar = "tree-sitter-javascript 0.25"
+extensions = ["js", "mjs", "cjs", "jsx"]
+
+[entities]
+query = "entities.scm"
+
+[extent]
+preceding_attachments = ["decorator"]
+wrapper_rules = [
+  { kind = "export_statement", field = "declaration", absent_fields = ["source"] },
+]
+preceding_doc_comments = true
+trailing_same_line_comment = true
+
+[roles]
+parent_local = ["member", "import"]
+relocatable_members = ["field_definition"]
+
+[matching]
+ignored_node_kinds = []
+
+[tokens]
+comment_kinds = ["comment", "html_comment"]
+identifier_kinds = [
+  "identifier",
+  "private_property_identifier",
+  "property_identifier",
+  "shorthand_property_identifier",
+  "shorthand_property_identifier_pattern",
+  "statement_identifier",
+]
+literal_kinds = [
+  "escape_sequence",
+  "false",
+  "jsx_text",
+  "null",
+  "number",
+  "regex_pattern",
+  "string",
+  "string_fragment",
+  "true",
+]
+atomic_literal_kinds = ["string_fragment", "jsx_text"]
+
+[formatting]
+significant_indentation = false
+boundary_chars = ["{", "}", ","]
+intraline_ignored_tokens = ["{", "}"]
+
+[imports]
+source = "quoted"
+
+[comments]
+line_prefixes = ["//"]
+outer_doc_block_prefixes = ["/**"]
+block_delimiters = [["/*", "*/"], ["<!--", "-->"]]

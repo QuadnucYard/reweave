@@ -160,6 +160,8 @@ pub enum ImportSourceKind {
     None,
     /// First path segment after `use` (and optional leading `::`).
     RustUse,
+    /// First quoted string literal (single or double quotes).
+    Quoted,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -525,6 +527,12 @@ impl ProfileSet {
             &tree_sitter_rust::LANGUAGE.into(),
             "tree-sitter-rust 0.24",
         )?)?;
+        set.add(LanguageProfile::from_parts(
+            include_str!("../languages/javascript/language.toml"),
+            include_str!("../languages/javascript/entities.scm"),
+            &tree_sitter_javascript::LANGUAGE.into(),
+            "tree-sitter-javascript 0.25",
+        )?)?;
         Ok(set)
     }
 
@@ -570,6 +578,17 @@ mod tests {
         assert_eq!(profile.language, "rust");
         assert!(profile.preceding_doc_comments);
         assert_eq!(profile.ignored_node_kinds, ["visibility_modifier"]);
+        for (path, expected) in [
+            ("src/app.js", "javascript"),
+            ("src/app.mjs", "javascript"),
+            ("src/app.cjs", "javascript"),
+            ("src/app.jsx", "javascript"),
+        ] {
+            let profile = set
+                .profile_for_path(&RepoPath::new(path).unwrap())
+                .unwrap_or_else(|| panic!("expected profile for {path}"));
+            assert_eq!(profile.language, expected, "{path}");
+        }
         assert!(
             set.profile_for_path(&RepoPath::new("README.md").unwrap())
                 .is_none()

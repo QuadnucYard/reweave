@@ -1,5 +1,7 @@
 //! Integration checks for extraction.
 
+#[path = "extraction/javascript.rs"]
+mod javascript;
 #[path = "extraction/rust.rs"]
 mod rust;
 
